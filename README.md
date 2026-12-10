@@ -171,4 +171,4 @@ Open the page's console and filter on `[Points Nest]`. The lines name the select
 
 ## License
 
-The original project has no license file at the time of writing, and a request for one is open with its author. This fork adds none of its own until that is settled, so no license covers this code yet.
+MIT. See [LICENSE](LICENSE). The original author added the license on 2026-12-10, and this fork's changes are released under the same terms.
