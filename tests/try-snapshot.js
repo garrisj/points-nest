@@ -19,8 +19,11 @@ const inject = `
 <pre id="points-nest-result">no capture</pre>
 <script>
   window.chrome = { runtime: { getURL: (x) => x, onMessage: { addListener() {} },
-    sendMessage: (m) => { document.getElementById("points-nest-result").textContent = JSON.stringify(m.payload); } } };
-  window.fetch = () => Promise.resolve({ json: () => Promise.resolve(${JSON.stringify(config)}) });
+    sendMessage: (m) => {
+      if (m.type === "GET_SITE_CONFIG") return Promise.resolve(${JSON.stringify(config)});
+      document.getElementById("points-nest-result").textContent = JSON.stringify(m.payload);
+      return Promise.resolve();
+    } } };
 </script>
 <script>${read("fields.js")}</script>
 <script>${read("content.js")}</script>`;

@@ -73,28 +73,5 @@
       "js": ["fields.js", "content.js", "snapshot.js"],
       "run_at": "document_end"
     }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": ["site-config.json", "constants.json"],
-      "matches": [
-        "https://secure.chase.com/*",
-        "https://global.americanexpress.com/*",
-        "https://www.hyatt.com/*",
-        "https://www.ihg.com/*",
-        "https://www.hilton.com/*",
-        "https://www.marriott.com/*",
-        "https://www.alaskaair.com/*",
-        "https://www.delta.com/*",
-        "https://www.united.com/*",
-        "https://www.aa.com/*",
-        "https://online.citi.com/*",
-        "https://myaccounts.capitalone.com/*",
-        "https://www.choicehotels.com/*",
-        "https://www.wyndhamhotels.com/*",
-        "https://www.southwest.com/*",
-        "https://eservice.evaair.com/*"
-      ]
-    }
   ]
 }
