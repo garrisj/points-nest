@@ -192,10 +192,10 @@ body.settings-page {
 }
 
 .settings-link.danger {
-  color: #b91c1c;
+  color: var(--danger-text);
 }
 
 .settings-status {
   font-size: var(--font-size-sm);
-  color: #047857;
+  color: var(--saved-text);
 }
