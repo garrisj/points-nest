@@ -45,6 +45,7 @@ function load(files, initial) {
   const storage = createStorage(initial);
   global.chrome = {
     storage: { local: storage.area, sync: storage.area, onChanged: { addListener: (f) => storage.listeners.push(f) } },
+    runtime: { getManifest: () => require(path.join(__dirname, "..", "extension", "manifest.json")) },
   };
   files.forEach((file) => {
     const full = path.join(__dirname, "..", "extension", file);

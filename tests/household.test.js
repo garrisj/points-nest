@@ -6,7 +6,7 @@ const storage = load(["storage.js", "model.js", "holdings.js", "owners.js", "exp
 const configs = [{ siteName: "Amex", pooled: true }, { siteName: "Chase" }, { siteName: "Hyatt" }];
 const state = { accounts: {}, holdings: {} };
 const add = (provider, category, programName, accountName, accountId, points, when) =>
-  applyCapture(state, { provider, category, programName, accountName, accountId, points, lastUpdated: when, scrapedUrl: "u" }, 0);
+  applyCapture(state, { provider, category, programName, accountName, accountId, points, lastUpdated: when, scrapedUrl: "https://www.hyatt.com/en-US/member/profile" }, 0);
 add("Amex", "Bank", "Membership Rewards", "Gold", "1001", 900, "2026-01-01T00:00:00.000Z");
 add("Amex", "Bank", "Membership Rewards", "Platinum", "1002", 950, "2026-01-02T00:00:00.000Z");
 add("Amex", "Bank", "Membership Rewards", "Green", "1003", 300, "2026-01-03T00:00:00.000Z");
@@ -58,13 +58,28 @@ saveState(state, () => {
     assert.strictEqual(validateExport({ ...file, raw: {} }).ok, false);
     assert.strictEqual(validateExport({ hello: 1 }).ok, false);
 
+    // A file may come from anywhere: off-site addresses and wrong types are refused,
+    // and keys the extension does not store are left out of a restore.
+    const tampered = (change) => {
+      const copy = JSON.parse(JSON.stringify(file));
+      change(copy.raw);
+      return validateExport(copy);
+    };
+    assert.match(tampered((r) => (r.accounts.amex_1001.scrapedUrl = "https://chase-login.example/")).error, /outside the supported sites/);
+    assert.match(tampered((r) => (r.accounts.amex_1001.scrapedUrl = "javascript:alert(1)")).error, /outside the supported sites/);
+    assert.strictEqual(tampered((r) => (r.accounts.amex_1001.owner = { x: 1 })).ok, false);
+    assert.strictEqual(tampered((r) => (r.holdings["amex_1001:balance"].amount = "900")).ok, false);
+    assert.match(tampered((r) => (r.valuations = { Amex: "<b>" })).error, /point value/);
+
     // Removal takes the account, its holding and its history; restore brings them back.
     storage.data["events:hyatt_h2:balance"] = [{ t: "1", p: "1" }];
     const backup = JSON.parse(JSON.stringify(buildExport(storage.data, "x", configs)));
+    backup.raw.injected = { anything: true };
     removeAccounts([{ accountKey: "hyatt_h2", holdingId: "hyatt_h2:balance" }], () => {
       assert.ok(!storage.data.accounts.hyatt_h2 && !storage.data.holdings["hyatt_h2:balance"]);
       assert.ok(!("events:hyatt_h2:balance" in storage.data));
       restoreExport(backup.raw, () => {
+        delete backup.raw.injected;
         assert.deepStrictEqual(storage.data, backup.raw);
         console.log("ok household");
       });

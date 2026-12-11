@@ -6,6 +6,10 @@
  */
 
 const EXPORT_VERSION = 2;
+// The stored keys a restore writes, plus one "events:" key per holding.
+// Anything else in a file is left out.
+const RESTORE_KEYS = ["schemaVersion", "accounts", "holdings", "valuations", "displayMode", "viewMode"];
+const isRestoreKey = (key) => RESTORE_KEYS.includes(key) || key.startsWith("events:");
 
 /**
  * Builds the export from a full storage snapshot and the site configs.
@@ -72,7 +76,23 @@ async function downloadExport(configs) {
 }
 
 /**
+ * True for an https address on one of the supported sites. The popup opens
+ * stored addresses, so a restored file may hold no others.
+ */
+function isSiteAddress(url) {
+  try {
+    const { protocol, hostname } = new URL(url);
+    const hosts = chrome.runtime.getManifest().host_permissions.map((pattern) => new URL(pattern).hostname);
+    return protocol === "https:" && hosts.includes(hostname);
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
  * Checks that a parsed file is a Points Nest export this version can restore.
+ * A file may come from anywhere, so every value a restore writes is checked
+ * for its type.
  * Returns { ok, error } or { ok, accounts, exportedAt }.
  */
 function validateExport(file) {
@@ -91,23 +111,46 @@ function validateExport(file) {
   if (!isMap(raw) || raw.schemaVersion !== SCHEMA_VERSION || !isMap(raw.accounts) || !isMap(raw.holdings)) {
     return fail("That export holds no stored data to restore.");
   }
+  const isText = (value) => typeof value === "string";
+  const isTextOrNull = (value) => value == null || isText(value);
   const accounts = Object.values(raw.accounts);
-  if (!accounts.every((a) => a && a.accountKey && a.provider && a.accountId !== undefined)) {
+  const goodAccount = (a) =>
+    isMap(a) &&
+    isText(a.accountKey) &&
+    isText(a.provider) &&
+    (isText(a.accountId) || Number.isFinite(a.accountId)) &&
+    isTextOrNull(a.accountName) &&
+    isTextOrNull(a.owner) &&
+    [undefined, null, "personal", "business"].includes(a.kind);
+  if (!accounts.every(goodAccount)) {
     return fail("That export holds an account record that is not complete.");
   }
+  if (!accounts.every((a) => a.scrapedUrl == null || isSiteAddress(a.scrapedUrl))) {
+    return fail("That export holds a page address outside the supported sites.");
+  }
   const holdings = Object.values(raw.holdings);
-  if (!holdings.every((h) => h && raw.accounts[h.accountKey] && typeof h.amount === "number")) {
+  if (!holdings.every((h) => isMap(h) && raw.accounts[h.accountKey] && Number.isFinite(h.amount))) {
     return fail("That export holds a holding record that is not complete.");
+  }
+  const values = raw.valuations || {};
+  if (!isMap(values) || !Object.values(values).every((cpp) => Number.isFinite(cpp) && cpp >= 0)) {
+    return fail("That export holds a point value that is not a number.");
+  }
+  const histories = Object.keys(raw).filter((key) => key.startsWith("events:"));
+  if (!histories.every((key) => Array.isArray(raw[key]))) {
+    return fail("That export holds a balance history that is not a list.");
   }
   return { ok: true, accounts: accounts.length, exportedAt: file.exportedAt };
 }
 
 /**
- * Replaces everything in storage with the `raw` section of an export.
+ * Replaces everything in storage with the `raw` section of an export,
+ * keeping only the keys the extension stores.
  */
 function restoreExport(raw, callback) {
+  const kept = Object.fromEntries(Object.entries(raw).filter(([key]) => isRestoreKey(key)));
   store.clear(() => {
-    store.set(raw, callback);
+    store.set(kept, callback);
   });
 }
 
