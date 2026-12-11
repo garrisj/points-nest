@@ -9,7 +9,11 @@ const { execFileSync } = require("child_process");
 
 const [file, siteName, chromeBin = "google-chrome"] = process.argv.slice(2);
 const ext = path.join(__dirname, "..", "extension");
-const site = require(path.join(ext, "site-config.json")).find((s) => s.siteName === siteName);
+// A site with rules for several pages: pick the one that matches the address
+// the snapshot recorded in its first line
+const address = (fs.existsSync(file || "") && fs.readFileSync(file, "utf8").match(/snapshot \| (\S+)/)) || [];
+const sites = require(path.join(ext, "site-config.json")).filter((s) => s.siteName === siteName);
+const site = sites.find((s) => [].concat(s.urlRegex).some((p) => new RegExp(`^(?:${p})`, "i").test(address[1]))) || sites[0];
 if (!file || !site) throw new Error("Give a snapshot file and a siteName from site-config.json.");
 
 // The snapshot is opened from disk, so the site's URL rule is swapped for one that matches it

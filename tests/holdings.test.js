@@ -69,7 +69,7 @@ assert.ok(!state.holdings["air_9:certificate:a1"] && state.holdings["air_9:balan
 
 // Site rules, against rows shaped like their pages. A row maps each selector to its text.
 const sites = require("../extension/site-config.json");
-const listsOf = (site, rows) => readLists(sites.find((s) => s.siteName === site).lists, () => rows, (selector, row) => row[selector] || null);
+const listsOf = (site, rows) => readLists(sites.find((s) => s.siteName === site && s.lists).lists, () => rows, (selector, row) => row[selector] || null);
 const swAmount = '[class*="travelFundAmount__"] [class*="hiddenFromScreen"]';
 const swId = '[class*="confirmationNumber__"] [class*="numberPrefix__"] + span';
 const swExpiry = '[class*="transferabilitySection__"] [class*="additionalText__"]';
@@ -83,10 +83,10 @@ assert.deepStrictEqual(listsOf("Southwest Rapid Rewards", []), { funds: [] });
 assert.ok(!("expiresOn" in listsOf("Southwest Rapid Rewards", [credit("139.40 Dollars", "ABC123", null)]).funds[0]));
 assert.deepStrictEqual(listsOf("Southwest Rapid Rewards", [credit("76,869 Points", "ABC123", "Expiration: None")]), {});
 
-// IHG: the free nights tile gives a count; a count of 0 is no holding.
-const ihgTile = (text) => [{ '[data-testid="walletBodyTileBodyHeaderSID"]': text }];
-assert.deepStrictEqual(listsOf("IHG One", ihgTile("2 Free Night(s)")).certificate, [{ label: "Free Nights", amount: 2, unit: undefined }]);
-assert.deepStrictEqual(listsOf("IHG One", ihgTile("0 Free Night(s)")), { certificate: [] });
-assert.deepStrictEqual(listsOf("IHG One", ihgTile("Book a Reward Night")), {});
+// IHG: the free nights page gives one row per stay window; the stay end date is the expiry.
+const ihgRow = (stay, end) => [{ '[data-testid^="stayBetweenLabelSID"]': stay, '[data-testid^="stayEndDateSID"]': end }];
+assert.deepStrictEqual(listsOf("IHG One", ihgRow("Stay 2 between", "11/11/2027")).certificate, [{ label: "Free Nights", amount: 2, unit: undefined, expiresOn: "2027-11-11" }]);
+assert.deepStrictEqual(listsOf("IHG One", []), { certificate: [] });
+assert.deepStrictEqual(listsOf("IHG One", ihgRow("Book a Reward Night", "11/11/2027")), {});
 console.warn = warn;
 console.log("ok holdings");

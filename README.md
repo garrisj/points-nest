@@ -28,7 +28,7 @@ This is a fork of [hzqtc/points-nest](https://github.com/hzqtc/points-nest). It 
 | Airlines | Alaska, American, Delta, EVA Air, Southwest, United |
 | Hotels | Choice, Hilton, Hyatt, IHG, Marriott, Wyndham |
 
-Extras read today: Wyndham and EVA Air points expiry, Southwest flight credits, IHG free night count.
+Extras read today: Wyndham and EVA Air points expiry, Southwest flight credits, IHG free nights with their expiry (from the Free Nights page, under Details in the wallet).
 
 ## Install
 

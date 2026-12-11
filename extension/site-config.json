@@ -103,18 +103,31 @@
       "programName": {
         "transform": "titlecase"
       }
+    }
+  },
+  {
+    "siteName": "IHG One",
+    "category": "Hotel",
+    "icon": "https://www.ihg.com/favicon.ico",
+    "urlRegex": "https://www.ihg.com/rewardsclub/[a-z]+/[a-z]+/account-mgmt/freenights",
+    "selectors": {
+      "accountName": "[data-slnm-ihg=\"UserFirstNameExplicit\"]",
+      "accountId": ".free-nights-container .base-portlet > div:nth-child(3)",
+      "programName": ".free-nights-container .base-portlet > div:nth-child(3)",
+      "rewardsValue": ".free-nights-container .base-portlet .notranslate"
+    },
+    "normalizations": {
+      "accountName": { "transform": "titlecase" },
+      "accountId": { "pattern": "^.*?(\\d+)\\s*$", "replace": "$1" },
+      "programName": { "pattern": "\\s*\\d+\\s*$", "replace": "", "transform": "titlecase" }
     },
     "lists": [
       {
         "type": "certificate",
-        "row": "[data-testid=\"freeNightsId\"]",
+        "row": ".hidden-print .book-between .row",
         "label": "Free Nights",
-        "amount": {
-          "selector": "[data-testid=\"walletBodyTileBodyHeaderSID\"]",
-          "pattern": "^(\\d+) Free Night",
-          "parse": "number"
-        },
-        "skipZero": true
+        "amount": { "selector": "[data-testid^=\"stayBetweenLabelSID\"]", "pattern": "Stay (\\d+) between", "parse": "number" },
+        "expiresOn": { "selector": "[data-testid^=\"stayEndDateSID\"]", "parse": "date" }
       }
     ]
   },
