@@ -891,17 +891,7 @@ button.modal-holding-row:hover {
   color: #b91c1c;
 }
 
-/* Not updated lately (stale.js): the same layout in grey, each line a button */
-.stale {
-  background: var(--bg-secondary);
-  border-color: var(--border-color);
-}
-
-.stale .alert-toggle,
-.stale-row {
-  color: var(--text-secondary);
-}
-
+/* Not updated lately (stale.js): the same amber box as expiring, each line a button */
 button.stale-row {
   width: 100%;
   border: 0;

@@ -277,7 +277,8 @@ let staleAfterDays = DEFAULT_STALE_AFTER_DAYS;
 function getCardTag(account) {
   const now = Date.now();
   if (isStale(account, staleAfterDays, now)) {
-    return { text: `Not seen in ${Math.floor(daysSinceRead(account, now) / 7)} weeks`, warn: true };
+    // Grey: the amber alert above the accounts already draws the eye
+    return { text: `Not seen in ${Math.floor(daysSinceRead(account, now) / 7)} weeks`, warn: false };
   }
   const expiry = formatExpiry(account);
   const notes = (expiry ? [expiry] : []).concat(formatExtras(account));
@@ -473,8 +474,7 @@ function renderStale(rows) {
     return line;
   });
   const noun = groups.length === 1 ? "program" : "programs";
-  const summary = `${groups.length} ${noun} not updated in ${staleAfterDays}+ days · oldest ${Math.floor(groups[0].days / 7)} weeks`;
-  fillAlertSection(section, summary, lines);
+  fillAlertSection(section, `${groups.length} ${noun} not updated in ${staleAfterDays}+ days`, lines);
 }
 
 function createCategoryGroup(cat, items, configs, valuations) {
