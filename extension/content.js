@@ -10,13 +10,13 @@ let scraperConfigs = null;
 let isConfigInitialized = false;
 
 /**
- * Loads the site-config.json file.
+ * Gets the site configs from the background worker. Asking by message,
+ * rather than reading the file, keeps the extension's files hidden from
+ * web pages, so a site cannot probe for them to detect the extension.
  */
 async function initialize() {
   try {
-    const url = chrome.runtime.getURL("site-config.json");
-    const response = await fetch(url);
-    scraperConfigs = await response.json();
+    scraperConfigs = await chrome.runtime.sendMessage({ type: "GET_SITE_CONFIG" });
     console.log("[Points Nest] Loaded scraper configuration successfully:", scraperConfigs);
   } catch (error) {
     console.error("[Points Nest] Failed to load site-config.json:", error);
