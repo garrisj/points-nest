@@ -2,7 +2,7 @@
  * settings.js
  * The settings page: point values, people, accounts and backup.
  * Relies on storage.js, model.js, holdings.js, owners.js, valuations.js,
- * export.js and import.js.
+ * expiry.js, export.js and import.js.
  */
 
 const VALUE_MAX_CPP = 20;
@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   configs = await loadConfigs();
   document.getElementById("export-btn").addEventListener("click", () => downloadExport(configs));
   setupImportModal();
+  setupExpiryWindow();
   render();
   onStoreChanged((changes) => {
     const onlyValues = Object.keys(changes).every((key) => key === VALUATIONS_KEY);
@@ -165,6 +166,35 @@ function valueRow(row, builtInCpp, customCpp) {
     el("td", {}, [input, reset, status]),
     worth,
   ]);
+}
+
+/* ---------- Alerts ---------- */
+
+/**
+ * The look-ahead window for expiry alerts. A blank field clears the stored
+ * value, so the default applies.
+ */
+function setupExpiryWindow() {
+  const input = document.getElementById("expiry-window");
+  const status = document.getElementById("expiry-window-status");
+  store.get(EXPIRY_WINDOW_KEY, (stored) => (input.value = stored[EXPIRY_WINDOW_KEY] || ""));
+
+  input.addEventListener("change", () => {
+    const text = input.value.trim();
+    const days = Number(text);
+    if (text !== "" && !(Number.isInteger(days) && days >= 1 && days <= 730)) {
+      input.setCustomValidity("Enter a whole number of days from 1 to 730.");
+      input.reportValidity();
+      return;
+    }
+    input.setCustomValidity("");
+    const saved = () => {
+      status.textContent = "Saved";
+      setTimeout(() => (status.textContent = ""), 1500);
+    };
+    if (text === "") store.remove(EXPIRY_WINDOW_KEY, saved);
+    else store.set({ [EXPIRY_WINDOW_KEY]: days }, saved);
+  });
 }
 
 /* ---------- People ---------- */

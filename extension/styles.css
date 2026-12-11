@@ -810,6 +810,58 @@ button.modal-holding-row:hover {
   border-color: var(--border-hover);
 }
 
+/* Expiring soon (expiry.js): amber inside the window, red when urgent */
+.expiring {
+  margin-bottom: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: var(--radius-md);
+}
+
+.expiring[hidden] {
+  display: none;
+}
+
+.expiring-title {
+  display: block;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #92400e;
+  margin-bottom: var(--spacing-xs);
+}
+
+.expiring-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--spacing-md);
+  align-items: baseline;
+  padding: 3px 0;
+  font-size: var(--font-size-sm);
+  color: #78350f;
+}
+
+.expiring-what {
+  font-weight: 600;
+}
+
+.expiring-where {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.expiring-when {
+  white-space: nowrap;
+}
+
+.expiring-row.urgent {
+  color: #b91c1c;
+}
+
 /* Import window (import.js) */
 .import-note,
 .import-status {

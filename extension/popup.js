@@ -113,6 +113,7 @@ async function renderData(afterRender) {
   programValuations = valuations;
 
   loadState((state) => {
+    renderExpiring(state);
     const accounts = poolAccounts(toRows(state), configs);
     // Runs once this render pass ends, on every path out of it
     if (afterRender) setTimeout(() => afterRender(accounts), 0);
@@ -374,6 +375,34 @@ function renderHoldings(account, openAccount) {
       return rowEl;
     }),
   );
+}
+
+/**
+ * The "Expiring soon" list above the accounts (expiry.js): one line per item
+ * inside the look-ahead window, soonest first. Hidden when there are none.
+ */
+function renderExpiring(state) {
+  const section = document.getElementById("expiring");
+  loadExpiryWindow((windowDays) => {
+    const items = getExpiring(state, windowDays, Date.now());
+    section.hidden = items.length === 0;
+    if (section.hidden) return section.replaceChildren();
+
+    const span = (className, text) => Object.assign(document.createElement("span"), { className, textContent: text });
+    const rows = items.map((item) => {
+      const amount = item.unit === "USD" ? `$${formatCurrency(item.amount)}` : formatNumber(item.amount);
+      const days = item.daysLeft === 0 ? "today" : item.daysLeft === 1 ? "1 day" : `${item.daysLeft} days`;
+      const row = document.createElement("div");
+      row.className = `expiring-row${item.daysLeft <= URGENT_DAYS ? " urgent" : ""}`;
+      row.append(
+        span("expiring-what", `${amount} ${item.label}`),
+        span("expiring-where", `${getValueKey(item.account)} · ${resolveOwner(item.account)}`),
+        span("expiring-when", `${formatDate(item.expiresOn)} · ${days}`),
+      );
+      return row;
+    });
+    section.replaceChildren(span("expiring-title", `Expiring in the next ${windowDays} days`), ...rows);
+  });
 }
 
 function createCategoryGroup(cat, items, configs, valuations) {

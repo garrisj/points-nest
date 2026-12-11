@@ -8,7 +8,7 @@
 const EXPORT_VERSION = 2;
 // The stored keys a restore writes, plus one "events:" key per holding.
 // Anything else in a file is left out.
-const RESTORE_KEYS = ["schemaVersion", "accounts", "holdings", "valuations", "displayMode", "viewMode"];
+const RESTORE_KEYS = ["schemaVersion", "accounts", "holdings", "valuations", "displayMode", "viewMode", "expiryWindowDays"];
 const isRestoreKey = (key) => RESTORE_KEYS.includes(key) || key.startsWith("events:");
 
 /**
@@ -135,6 +135,9 @@ function validateExport(file) {
   const values = raw.valuations || {};
   if (!isMap(values) || !Object.values(values).every((cpp) => Number.isFinite(cpp) && cpp >= 0)) {
     return fail("That export holds a point value that is not a number.");
+  }
+  if (raw.expiryWindowDays !== undefined && !Number.isInteger(raw.expiryWindowDays)) {
+    return fail("That export holds an alert setting that is not a whole number.");
   }
   const histories = Object.keys(raw).filter((key) => key.startsWith("events:"));
   if (!histories.every((key) => Array.isArray(raw[key]))) {

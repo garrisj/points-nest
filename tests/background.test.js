@@ -14,7 +14,7 @@ global.chrome = {
   runtime: { onMessage: { addListener: (f) => (onMessage = f) }, getURL: (x) => x },
   tabs: { onUpdated: noop, onActivated: noop, query() {} },
   windows: { onFocusChanged: noop },
-  action: { setIcon() {} },
+  action: { setIcon() {}, setBadgeText() {}, setBadgeBackgroundColor() {} },
   commands: { onCommand: noop },
 };
 global.fetch = () => new Promise(() => {});
