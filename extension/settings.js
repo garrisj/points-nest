@@ -238,17 +238,21 @@ function renderPeople(rows) {
 /* ---------- Accounts ---------- */
 
 function renderAccounts(rows) {
-  const order = (row) => CATEGORY_ORDER.indexOf(row.category);
-  const sorted = [...rows].sort(
-    (a, b) =>
-      resolveOwner(a).localeCompare(resolveOwner(b)) ||
-      order(a) - order(b) ||
-      getValueKey(a).localeCompare(getValueKey(b)) ||
-      String(a.accountId).localeCompare(String(b.accountId)),
-  );
+  const groups = [...CATEGORY_ORDER, "Other"]
+    .map((category) => [category, rows.filter((row) => (CATEGORY_ORDER.includes(row.category) ? row.category : "Other") === category)])
+    .filter(([, list]) => list.length > 0);
+  const byProgram = (a, b) =>
+    getValueKey(a).localeCompare(getValueKey(b)) ||
+    resolveOwner(a).localeCompare(resolveOwner(b)) ||
+    String(a.accountId).localeCompare(String(b.accountId));
 
   document.getElementById("accounts-body").replaceChildren(
-    table(["Program", "Account", "Owner", "Kind", "Last read", "Ignore", "Hide", ""], sorted.map(accountRow)),
+    ...groups.map(([category, list]) =>
+      el("div", { className: "settings-group" }, [
+        el("h3", { textContent: category }),
+        table(["Program", "Account", "Owner", "Kind", "Last read", "Ignore", "Hide", ""], list.sort(byProgram).map(accountRow), "accounts-table"),
+      ]),
+    ),
   );
 }
 

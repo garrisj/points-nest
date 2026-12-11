@@ -127,6 +127,20 @@ body.settings-page {
 .values-table th:nth-child(5) { width: 14%; }
 .values-table td:nth-child(4) { padding-left: var(--spacing-xl); }
 
+.accounts-table {
+  table-layout: fixed;
+}
+
+.accounts-table th:nth-child(1) { width: 18%; }
+.accounts-table th:nth-child(2) { width: 17%; }
+.accounts-table th:nth-child(3) { width: 21%; }
+.accounts-table th:nth-child(4) { width: 13%; }
+.accounts-table th:nth-child(5) { width: 11%; }
+.accounts-table th:nth-child(6),
+.accounts-table th:nth-child(7) { width: 6%; }
+.accounts-table th:nth-child(8) { width: 8%; }
+.accounts-table .settings-input { width: 100%; box-sizing: border-box; }
+
 .settings-table tr.not-held td:first-child {
   color: var(--text-secondary);
 }
