@@ -4,6 +4,7 @@
 */
 
 :root {
+  color-scheme: light dark;
   /* Colors */
   --bg-primary: #f8fafc;
   --bg-secondary: #ffffff;
@@ -16,6 +17,7 @@
   --color-up: #10b981;
   --color-down: #ef4444;
   --color-stale: #f59e0b;
+  --chart-point-outline: #ffffff;
 
   /* Typography */
   --font-size-lg: 15px;
@@ -34,13 +36,30 @@
   --width-single: 392px;
   --width-double: 768px;
   --min-height: 280px;
-  --icon-size: 20px;
+  --icon-size: 24px;
   --dot-size: 6px;
   --pts-min-width: 120px;
 
   /* Radii */
   --radius-sm: 4px;
   --radius-md: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-primary: #111827;
+    --bg-secondary: #1f2937;
+    --border-color: #374151;
+    --border-hover: #4b5563;
+    --text-primary: #f3f4f6;
+    --text-secondary: #9ca3af;
+    --accent-color: #60a5fa;
+    --accent-hover: #93c5fd;
+    --color-up: #34d399;
+    --color-down: #f87171;
+    --color-stale: #fbbf24;
+    --chart-point-outline: #1f2937;
+  }
 }
 
 * {

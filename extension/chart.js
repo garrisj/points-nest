@@ -201,7 +201,7 @@ function createSinglePointSvg(point, account, valuations, displayMode = "pts") {
 
     <!-- Point Indicator -->
     <circle cx="${paddingLeft + plotWidth / 2}" cy="${centerY}" r="9" fill="rgba(37, 99, 235, 0.2)" />
-    <circle cx="${paddingLeft + plotWidth / 2}" cy="${centerY}" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="2" />
+    <circle cx="${paddingLeft + plotWidth / 2}" cy="${centerY}" r="4.5" fill="var(--accent-color)" stroke="var(--chart-point-outline)" stroke-width="2" />
 
     <!-- Date Label -->
     <text x="${paddingLeft + plotWidth / 2}" y="145" text-anchor="middle" fill="var(--text-secondary)" font-size="10" font-family="'Plus Jakarta Sans', sans-serif" font-weight="500">${formatDateShort(point.timestamp)}</text>
@@ -309,16 +309,16 @@ function createLineChartSvg(
   let dotsSvg = "";
   if (coords.length <= 30) {
     coords.forEach((c) => {
-      dotsSvg += `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3" fill="#ffffff" stroke="#2563eb" stroke-width="2" />`;
+      dotsSvg += `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3" fill="var(--chart-point-outline)" stroke="var(--accent-color)" stroke-width="2" />`;
     });
   }
 
   svg.innerHTML = `
     <defs>
       <linearGradient id="balanceChartGradient" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#2563eb" stop-opacity="0.25" />
-        <stop offset="80%" stop-color="#2563eb" stop-opacity="0.04" />
-        <stop offset="100%" stop-color="#2563eb" stop-opacity="0.0" />
+        <stop offset="0%" stop-color="var(--accent-color)" stop-opacity="0.25" />
+        <stop offset="80%" stop-color="var(--accent-color)" stop-opacity="0.04" />
+        <stop offset="100%" stop-color="var(--accent-color)" stop-opacity="0.0" />
       </linearGradient>
     </defs>
 
@@ -329,7 +329,7 @@ function createLineChartSvg(
     <path d="${areaD}" fill="url(#balanceChartGradient)" />
 
     <!-- Line Stroke -->
-    <path d="${lineD}" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="${lineD}" fill="none" stroke="var(--accent-color)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
 
     <!-- Data Circles -->
     ${dotsSvg}
@@ -338,9 +338,9 @@ function createLineChartSvg(
     ${xLabelsSvg}
 
     <!-- Interactive elements -->
-    <line id="svg-crosshair" x1="0" y1="${paddingTop}" x2="0" y2="${bottomY}" stroke="#2563eb" stroke-width="1.5" stroke-dasharray="3,3" opacity="0" pointer-events="none" />
+    <line id="svg-crosshair" x1="0" y1="${paddingTop}" x2="0" y2="${bottomY}" stroke="var(--accent-color)" stroke-width="1.5" stroke-dasharray="3,3" opacity="0" pointer-events="none" />
     <circle id="svg-pulse-ring" cx="0" cy="0" r="9" fill="rgba(37, 99, 235, 0.2)" opacity="0" pointer-events="none" />
-    <circle id="svg-active-dot" cx="0" cy="0" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="2" opacity="0" pointer-events="none" />
+    <circle id="svg-active-dot" cx="0" cy="0" r="4.5" fill="var(--accent-color)" stroke="var(--chart-point-outline)" stroke-width="2" opacity="0" pointer-events="none" />
 
     <!-- Mouse interaction capture layer -->
     <rect id="svg-interactive-overlay" x="${paddingLeft}" y="${paddingTop}" width="${plotWidth}" height="${plotHeight}" fill="transparent" style="cursor: crosshair;" />
