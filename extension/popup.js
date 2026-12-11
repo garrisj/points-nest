@@ -379,6 +379,39 @@ function renderHoldings(account, openAccount) {
   );
 }
 
+// Alert lists the user opened in this popup session, by section id, so a
+// redraw keeps them open. Each list starts collapsed when the popup opens.
+const openAlertSections = new Set();
+
+/**
+ * Fills an alert section: a one-line summary that opens and closes the
+ * list of rows beneath it.
+ */
+function fillAlertSection(section, summary, rows) {
+  const open = openAlertSections.has(section.id);
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "alert-toggle";
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.append(
+    Object.assign(document.createElement("span"), { className: "alert-chevron", textContent: open ? "▾" : "▸" }),
+    Object.assign(document.createElement("span"), { textContent: summary }),
+  );
+  const list = document.createElement("div");
+  list.className = "alert-rows";
+  list.hidden = !open;
+  list.append(...rows);
+  toggle.addEventListener("click", () => {
+    const nowOpen = list.hidden;
+    list.hidden = !nowOpen;
+    toggle.setAttribute("aria-expanded", String(nowOpen));
+    toggle.firstChild.textContent = nowOpen ? "▾" : "▸";
+    if (nowOpen) openAlertSections.add(section.id);
+    else openAlertSections.delete(section.id);
+  });
+  section.replaceChildren(toggle, list);
+}
+
 /**
  * The "Expiring soon" list above the accounts (expiry.js): one line per item
  * inside the look-ahead window, soonest first. Hidden when there are none.
@@ -403,7 +436,11 @@ function renderExpiring(state) {
       );
       return row;
     });
-    section.replaceChildren(span("expiring-title", `Expiring in the next ${windowDays} days`), ...rows);
+    const first = items[0];
+    const soonest = first.daysLeft === 0 ? "today" : `${formatDate(first.expiresOn)}`;
+    const noun = items.length === 1 ? "item expires" : "items expire";
+    fillAlertSection(section, `${items.length} ${noun} within ${windowDays} days · soonest ${soonest}`, rows);
+    section.classList.toggle("urgent", first.daysLeft <= URGENT_DAYS);
   });
 }
 
@@ -435,7 +472,9 @@ function renderStale(rows) {
     }
     return line;
   });
-  section.replaceChildren(span("expiring-title", `Not updated in ${staleAfterDays}+ days`), ...lines);
+  const noun = groups.length === 1 ? "program" : "programs";
+  const summary = `${groups.length} ${noun} not updated in ${staleAfterDays}+ days · oldest ${Math.floor(groups[0].days / 7)} weeks`;
+  fillAlertSection(section, summary, lines);
 }
 
 function createCategoryGroup(cat, items, configs, valuations) {

@@ -823,14 +823,42 @@ button.modal-holding-row:hover {
   display: none;
 }
 
-.expiring-title {
-  display: block;
-  font-size: var(--font-size-xs);
+/* The one-line summary that opens and closes an alert list */
+.alert-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
   font-weight: 600;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
   color: #92400e;
-  margin-bottom: var(--spacing-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+.alert-toggle:hover span:last-child {
+  text-decoration: underline;
+}
+
+.alert-chevron {
+  width: 10px;
+  flex-shrink: 0;
+}
+
+.alert-rows {
+  margin-top: var(--spacing-xs);
+}
+
+.alert-rows[hidden] {
+  display: none;
+}
+
+.expiring.urgent .alert-toggle {
+  color: #b91c1c;
 }
 
 .expiring-row,
@@ -869,7 +897,7 @@ button.modal-holding-row:hover {
   border-color: var(--border-color);
 }
 
-.stale .expiring-title,
+.stale .alert-toggle,
 .stale-row {
   color: var(--text-secondary);
 }
