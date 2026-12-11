@@ -5,14 +5,8 @@
     "icon": "https://www.chase.com/favicon.ico",
     "urlRegex": "https://secure\\.chase\\.com/web/auth/dashboard#/dashboard/summary/[0-9]+/CARD/[A-Z]+",
     "selectors": {
-      "accountName": [
-        ".nav-bar__print-header",
-        "#accountName [data-testid=\"dataItem-label\"]"
-      ],
-      "accountId": [
-        ".nav-bar__print-header",
-        "#accountName [data-testid=\"dataItem-label\"]"
-      ],
+      "accountName": [".nav-bar__print-header", "#accountName [data-testid=\"dataItem-label\"]"],
+      "accountId": [".nav-bar__print-header", "#accountName [data-testid=\"dataItem-label\"]"],
       "programName": [
         "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-label\"] mds-definition-link::attr(definition-text)",
         "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-label\"]"
@@ -104,7 +98,7 @@
   {
     "siteName": "Hilton Honors",
     "category": "Hotel",
-    "icon": "https://www.hilton.com/dx_guests_app/favicon.ico",
+    "icon": "https://www.hilton.com/modules/assets/img/brand/WW/favicon_WW.svg",
     "urlRegex": "https://www.hilton.com/[a-z]+/hilton-honors/guest/my-account/",
     "selectors": {
       "accountName": "[data-testid=\"firstNameLabel\"]",
