@@ -21,8 +21,8 @@ Unlike traditional reward trackers, **Points Nest does not require your credenti
 ## Supported Portals
 
 - **Banks:** Chase, American Express (Amex), Citi, Capital One
-- **Hotels:** World of Hyatt, IHG, Hilton Honors, Marriott Bonvoy
-- **Airlines:** Alaska Airlines, Delta Skymiles, United MileagePlus, American AAdvantage
+- **Hotels:** World of Hyatt, IHG, Hilton Honors, Marriott Bonvoy, Choice Privileges, Wyndham Rewards
+- **Airlines:** Alaska Airlines, Delta Skymiles, United MileagePlus, American AAdvantage, Southwest Rapid Rewards, EVA Air
 
 ---
 

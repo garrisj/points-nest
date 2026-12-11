@@ -3,10 +3,16 @@
     "siteName": "Chase",
     "category": "Bank",
     "icon": "https://www.chase.com/favicon.ico",
-    "urlRegex": "https://secure\\.chase\\.com/web/auth/dashboard#/dashboard/summary/[0-9]+/CARD/BAC",
+    "urlRegex": "https://secure\\.chase\\.com/web/auth/dashboard#/dashboard/summary/[0-9]+/CARD/[A-Z]+",
     "selectors": {
-      "accountName": ".nav-bar__print-header",
-      "accountId": ".nav-bar__print-header",
+      "accountName": [
+        ".nav-bar__print-header",
+        "#accountName [data-testid=\"dataItem-label\"]"
+      ],
+      "accountId": [
+        ".nav-bar__print-header",
+        "#accountName [data-testid=\"dataItem-label\"]"
+      ],
       "programName": [
         "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-label\"] mds-definition-link::attr(definition-text)",
         "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-label\"]"
@@ -176,7 +182,8 @@
     "normalizations": {
       "programName": {
         "pattern": "SKYMILES® ",
-        "replace": ""
+        "replace": "",
+        "transform": "titlecase"
       }
     }
   },
@@ -279,6 +286,104 @@
       "accountId": {
         "pattern": "^\\.+",
         "replace": ""
+      }
+    }
+  },
+  {
+    "siteName": "Choice Privileges",
+    "category": "Hotel",
+    "icon": "https://www.choicehotels.com/favicon.ico",
+    "urlRegex": "https://www\\.choicehotels\\.com/choice-privileges/account",
+    "selectors": {
+      "accountName": ".cp-member-info-card .header h2",
+      "accountId": ".cp-member-info-card .member-number",
+      "programName": ".cp-member-info-card .membership-tier",
+      "rewardsValue": ".signed-in-dropdown .user-points .points-number"
+    },
+    "normalizations": {
+      "accountName": {
+        "pattern": "^([^\\s]+).*",
+        "replace": "$1",
+        "transform": "titlecase"
+      },
+      "accountId": {
+        "pattern": "^Member number:\\s*([A-Z]*\\d+)[\\s\\S]*$",
+        "replace": "$1"
+      }
+    }
+  },
+  {
+    "siteName": "Wyndham Rewards",
+    "category": "Hotel",
+    "icon": "https://www.wyndhamhotels.com/content/dam/wyndham/brand-icons/wr.svg",
+    "urlRegex": "https://www\\.wyndhamhotels\\.com/wyndham-rewards/my-account",
+    "selectors": {
+      "accountName": ".w-subheader-hero__content h1",
+      "accountId": ".w-membership-tracker__right-column > p",
+      "programName": ".w-membership-tracker__tier-details h3",
+      "rewardsValue": "[data-testid=\"membership-points-info-card-points-value\"] p"
+    },
+    "normalizations": {
+      "accountName": {
+        "pattern": "^Hi,\\s*([^\\s]+).*",
+        "replace": "$1",
+        "transform": "titlecase"
+      },
+      "accountId": {
+        "pattern": "^Member\\s*#\\s*([A-Z0-9]+)[\\s\\S]*$",
+        "replace": "$1"
+      }
+    }
+  },
+  {
+    "siteName": "Southwest Rapid Rewards",
+    "category": "Airline",
+    "icon": "https://www.southwest.com/favicon.ico",
+    "urlRegex": "https://www\\.southwest\\.com/loyalty/myaccount",
+    "selectors": {
+      "accountName": "[class*=\"greeting__\"] [class*=\"name__\"]",
+      "accountId": "[class*=\"greeting__\"] .accountNumber",
+      "programName": "[class*=\"greeting__\"] > div:not([class*=\"name__\"])",
+      "rewardsValue": "[class*=\"pointsOrTravelCredits__\"]:last-of-type .currency [class*=\"hiddenFromScreen\"]"
+    },
+    "normalizations": {
+      "accountName": {
+        "pattern": "^Hi,\\s*([^\\s]+).*",
+        "replace": "$1",
+        "transform": "titlecase"
+      },
+      "accountId": {
+        "pattern": "^[\\s\\S]*?(\\d{6,})[\\s\\S]*$",
+        "replace": "$1"
+      },
+      "programName": {
+        "pattern": "^Rapid Rewards\\s+(.*?)\\s+since[\\s\\S]*$",
+        "replace": "$1"
+      },
+      "rewardsValue": {
+        "pattern": "^\\s*([\\d,]+)\\s*Points[\\s\\S]*$",
+        "replace": "$1"
+      }
+    }
+  },
+  {
+    "siteName": "EVA Air",
+    "category": "Airline",
+    "icon": "https://eservice.evaair.com/flyeva/favicon.ico",
+    "urlRegex": "https://eservice\\.evaair\\.com/flyeva/eva/ffp/frequent-flyer\\.aspx",
+    "selectors": {
+      "accountName": "main.content p.text-3.display-none-mdst span.text-regular",
+      "accountId": "main.content dl.margin-t-4 dd.text-4 span.text-regular:last-child",
+      "programName": "main.content dl.margin-t-4 dt",
+      "rewardsValue": "main.content p.margin-b-2 > span.color-green.text-2.text-medium"
+    },
+    "normalizations": {
+      "accountName": {
+        "transform": "titlecase"
+      },
+      "programName": {
+        "pattern": "^\\s*Your (.+?) Card Validity:[\\s\\S]*$",
+        "replace": "$1"
       }
     }
   }
