@@ -33,7 +33,8 @@ function getActiveConfig() {
     try {
       const patterns = Array.isArray(site.urlRegex) ? site.urlRegex : [site.urlRegex];
       return patterns.some((pattern) => {
-        const regex = new RegExp(pattern, "i");
+        // Anchored, so a rule cannot match its address inside another page's URL
+        const regex = new RegExp(`^(?:${pattern})`, "i");
         return regex.test(currentUrl);
       });
     } catch (e) {
