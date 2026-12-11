@@ -16,7 +16,7 @@ const isRestoreKey = (key) => RESTORE_KEYS.includes(key) || key.startsWith("even
  * Builds the export from a full storage snapshot and the site configs.
  *
  * - `accounts`: one record per account, with its resolved `owner` (null when
- *   unassigned) and its `balanceGroup`.
+ *   unassigned), its `balanceGroup` and whether it is `hidden`.
  * - `holdings`: one record per holding, linked by `accountKey`.
  * - `events`: every recorded balance change, linked by `holdingId`.
  * - `raw`: storage as-is, the only part a restore reads.
@@ -24,6 +24,9 @@ const isRestoreKey = (key) => RESTORE_KEYS.includes(key) || key.startsWith("even
  * `balanceGroup` is the pool ID from owners.js, worked out from the current
  * owners: accounts that share it share one balance, so a reader must count
  * that balance once. It is null for an account that is not pooled.
+ *
+ * `hidden` is true for an account the popup leaves out, such as a co-brand
+ * card that shows a partner's balance: a reader should skip it too.
  */
 function buildExport(data, exportedAt, configs, valuations) {
   const pooledProviders = getPooledProviders(configs);
@@ -33,6 +36,7 @@ function buildExport(data, exportedAt, configs, valuations) {
       ...account,
       owner: owner === UNASSIGNED ? null : owner,
       balanceGroup: getPoolId(account, owner, pooledProviders),
+      hidden: isHidden(account, configs),
     };
   });
   const holdings = Object.values(data.holdings || {});
@@ -123,7 +127,8 @@ function validateExport(file) {
     isTextOrNull(a.accountName) &&
     isTextOrNull(a.owner) &&
     [undefined, null, "personal", "business"].includes(a.kind) &&
-    [undefined, true].includes(a.staleIgnored);
+    [undefined, true].includes(a.staleIgnored) &&
+    [undefined, true, false].includes(a.hidden);
   if (!accounts.every(goodAccount)) {
     return fail("That export holds an account record that is not complete.");
   }

@@ -106,16 +106,18 @@ function updateBadge() {
     if (chrome.action.setBadgeTextColor) chrome.action.setBadgeTextColor({ color: "#ffffff" });
   };
   const now = Date.now();
-  loadState((state) =>
+  loadState(async (stored) => {
+    const configs = await configsReady;
+    const state = withoutHidden(stored, configs);
     loadExpiryWindow((windowDays) => {
       const items = getExpiring(state, windowDays, now);
       if (items.length) return show(items.length, items[0].daysLeft <= URGENT_DAYS ? "#dc2626" : "#d97706");
-      loadStaleAfter(async (staleDays) => {
-        const rows = poolAccounts(toRows(state), await configsReady);
+      loadStaleAfter((staleDays) => {
+        const rows = poolAccounts(toRows(state), configs);
         show(getStaleGroups(rows, staleDays, now).length, "#6b7280");
       });
-    }),
-  );
+    });
+  });
 }
 
 // Recount when what it depends on changes: captures, removals, imports, settings

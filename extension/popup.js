@@ -114,7 +114,8 @@ async function renderData(afterRender) {
   staleAfterDays = await new Promise((resolve) => loadStaleAfter(resolve));
   expiryWindowDays = await new Promise((resolve) => loadExpiryWindow(resolve));
 
-  loadState((state) => {
+  loadState((stored) => {
+    const state = withoutHidden(stored, configs);
     renderExpiring(state);
     const accounts = poolAccounts(toRows(state), configs);
     renderStale(accounts);

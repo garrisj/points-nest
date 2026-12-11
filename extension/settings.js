@@ -39,7 +39,7 @@ function render() {
   loadState(async (state) => {
     const rows = toRows(state);
     const sets = await loadValuationSets();
-    renderValues(rows, sets);
+    renderValues(toRows(withoutHidden(state, configs)), sets);
     renderPeople(rows);
     renderAccounts(rows);
     renderDataSummary(rows);
@@ -248,7 +248,7 @@ function renderAccounts(rows) {
   );
 
   document.getElementById("accounts-body").replaceChildren(
-    table(["Program", "Account", "Owner", "Kind", "Last read", "Ignore", ""], sorted.map(accountRow)),
+    table(["Program", "Account", "Owner", "Kind", "Last read", "Ignore", "Hide", ""], sorted.map(accountRow)),
   );
 }
 
@@ -281,6 +281,11 @@ function accountRow(account) {
   ignore.setAttribute("aria-label", `Ignore if not updated: ${account.provider} ${account.accountId}`);
   ignore.addEventListener("change", () => setStaleIgnored([account], ignore.checked, render));
 
+  const hide = el("input", { type: "checkbox", checked: isHidden(account, configs) });
+  hide.title = "Leave out of the cards, totals and alerts";
+  hide.setAttribute("aria-label", `Hide: ${account.provider} ${account.accountId}`);
+  hide.addEventListener("change", () => setHidden([account], hide.checked, render));
+
   // Two clicks remove, as in the popup
   const remove = el("button", { type: "button", textContent: "Remove", className: "settings-link danger" });
   let armed = false;
@@ -305,6 +310,7 @@ function accountRow(account) {
     el("td", {}, [kind]),
     el("td", { textContent: new Date(account.lastUpdated).toLocaleDateString() }),
     el("td", {}, [ignore]),
+    el("td", {}, [hide]),
     el("td", {}, [remove]),
   ]);
 }

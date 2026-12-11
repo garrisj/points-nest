@@ -23,6 +23,15 @@ assert.strictEqual(rows.length, 6);
 assert.strictEqual(find(rows, "amex_1001").owner, UNASSIGNED);
 assert.strictEqual(find(rows, "hyatt_h1").owner, "Jane Doe");
 
+// A co-brand card that shows a partner's balance starts hidden; Settings can show it.
+const partner = { accounts: { ...state.accounts }, holdings: { ...state.holdings } };
+applyCapture(partner, { provider: "Chase", category: "Bank", programName: "IHG One Rewards", accountName: "IHG", accountId: "5678", points: 70, lastUpdated: "2026-01-01T00:00:00.000Z" }, 0);
+const partnerConfigs = [...configs.slice(0, 1), { siteName: "Chase", partnerPrograms: ["IHG"] }, configs[2]];
+assert.strictEqual(toRows(withoutHidden(partner, partnerConfigs)).length, 6);
+partner.accounts.chase_5678.hidden = false;
+assert.strictEqual(toRows(withoutHidden(partner, partnerConfigs)).length, 7);
+assert.strictEqual(isHidden({ ...state.accounts.chase_1234, hidden: true }, configs), true);
+
 saveState(state, () => {
   const amex = (id) => ({ accountKey: `amex_${id}` });
   setOwner([amex(1001), amex(1002)], "Jane Doe", () => setOwner([amex(1003)], "Sam Doe", () => loadState((owned) => {

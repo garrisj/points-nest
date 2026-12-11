@@ -209,6 +209,39 @@ function setKind(accounts, kind, callback) {
  * Marks accounts to be left out of the "Not updated lately" list and badge
  * (stale.js), or puts them back.
  */
+/**
+ * True for an account kept out of the cards, totals and alerts. A bank card
+ * whose reward line only shows a partner program's balance, such as a Chase
+ * IHG card, is hidden by default: config `partnerPrograms` lists those
+ * names. A choice made in Settings (`hidden`) wins over the list.
+ */
+function isHidden(account, configs) {
+  if (typeof account.hidden === "boolean") return account.hidden;
+  const site = configs.find((config) => config.siteName === account.provider);
+  const currency = (account.currency || "").toLowerCase();
+  return Boolean(site && site.partnerPrograms && site.partnerPrograms.some((name) => currency.includes(name.toLowerCase())));
+}
+
+/**
+ * The state without hidden accounts and their holdings, so a partner
+ * balance read from a bank card counts once.
+ */
+function withoutHidden(state, configs) {
+  const accounts = Object.fromEntries(Object.entries(state.accounts).filter(([, a]) => !isHidden(a, configs)));
+  const holdings = Object.fromEntries(Object.entries(state.holdings).filter(([, h]) => accounts[h.accountKey]));
+  return { accounts, holdings };
+}
+
+function setHidden(accounts, hidden, callback) {
+  loadState((state) => {
+    accounts.forEach((account) => {
+      const stored = state.accounts[account.accountKey];
+      if (stored) stored.hidden = hidden;
+    });
+    saveState(state, callback);
+  });
+}
+
 function setStaleIgnored(accounts, ignored, callback) {
   loadState((state) => {
     accounts.forEach((account) => {
@@ -252,6 +285,9 @@ if (typeof module !== "undefined" && module.exports) {
     renamePerson,
     setKind,
     setStaleIgnored,
+    isHidden,
+    withoutHidden,
+    setHidden,
     removeAccounts,
   };
 }

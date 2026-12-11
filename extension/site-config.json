@@ -2,6 +2,7 @@
   {
     "siteName": "Chase",
     "category": "Bank",
+    "partnerPrograms": ["IHG", "MileagePlus", "Rapid Rewards", "Bonvoy", "Hyatt", "Avios", "Aeroplan"],
     "icon": "https://www.chase.com/favicon.ico",
     "urlRegex": "https://secure\\.chase\\.com/web/auth/dashboard#/dashboard/summary/[0-9]+/CARD/[A-Z]+",
     "businessUrlRegex": "/CARD/BCC",
@@ -38,6 +39,7 @@
   {
     "siteName": "Amex",
     "category": "Bank",
+    "partnerPrograms": ["SkyMiles", "Hilton", "Bonvoy"],
     "pooled": true,
     "icon": "https://www.americanexpress.com/favicon.ico",
     "urlRegex": "https://global\\.americanexpress\\.com/dashboard\\?account_key=[A-Z0-9]+",
@@ -263,6 +265,7 @@
   {
     "siteName": "Citi",
     "category": "Bank",
+    "partnerPrograms": ["AAdvantage"],
     "icon": "https://www.citi.com/favicon.ico",
     "urlRegex": "https://online\\.citi\\.com/US/ag/dashboard/credit-card",
     "selectors": {
