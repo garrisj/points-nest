@@ -3,7 +3,7 @@
  * Chrome Extension background service worker.
  */
 
-importScripts("storage.js", "model.js", "holdings.js", "expiry.js");
+importScripts("storage.js", "model.js", "holdings.js", "owners.js", "valuations.js", "expiry.js", "stale.js");
 
 // Captures run one at a time. Each one reads storage fresh, so it does not
 // write back a stale copy over a change the popup made earlier, such as an
@@ -28,7 +28,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     // Update icon to clear "update" state (with red dot)
     updateIconForActiveTab();
     // Also catches a day passing since the last count
-    updateExpiryBadge();
+    updateBadge();
   }
 });
 
@@ -91,29 +91,38 @@ function matchesSiteConfig(url) {
 }
 
 /**
- * Shows on the toolbar icon how many items expire inside the look-ahead
- * window (expiry.js): red when one is inside URGENT_DAYS, amber otherwise,
- * nothing when none. The badge is separate from the icon image, so it sits
- * beside the active and update states.
+ * The toolbar badge (expiry.js, stale.js). Items expiring inside the
+ * look-ahead window come first: their count, red when the soonest is within
+ * URGENT_DAYS, amber otherwise. With nothing expiring, the count of stale
+ * program-and-person groups shows in grey. Blank when neither. The badge is
+ * separate from the icon image, so it sits beside the active and update
+ * states.
  */
-function updateExpiryBadge() {
+function updateBadge() {
+  const show = (count, color) => {
+    chrome.action.setBadgeText({ text: count ? String(count) : "" });
+    if (!count) return;
+    chrome.action.setBadgeBackgroundColor({ color });
+    if (chrome.action.setBadgeTextColor) chrome.action.setBadgeTextColor({ color: "#ffffff" });
+  };
+  const now = Date.now();
   loadState((state) =>
     loadExpiryWindow((windowDays) => {
-      const items = getExpiring(state, windowDays, Date.now());
-      chrome.action.setBadgeText({ text: items.length ? String(items.length) : "" });
-      if (!items.length) return;
-      const urgent = items[0].daysLeft <= URGENT_DAYS;
-      chrome.action.setBadgeBackgroundColor({ color: urgent ? "#dc2626" : "#d97706" });
-      if (chrome.action.setBadgeTextColor) chrome.action.setBadgeTextColor({ color: "#ffffff" });
+      const items = getExpiring(state, windowDays, now);
+      if (items.length) return show(items.length, items[0].daysLeft <= URGENT_DAYS ? "#dc2626" : "#d97706");
+      loadStaleAfter(async (staleDays) => {
+        const rows = poolAccounts(toRows(state), await configsReady);
+        show(getStaleGroups(rows, staleDays, now).length, "#6b7280");
+      });
     }),
   );
 }
 
-// Recount when what it depends on changes: captures, removals, imports, the setting
+// Recount when what it depends on changes: captures, removals, imports, settings
 onStoreChanged((changes) => {
-  if (changes.accounts || changes.holdings || changes[EXPIRY_WINDOW_KEY]) updateExpiryBadge();
+  if (changes.accounts || changes.holdings || changes[EXPIRY_WINDOW_KEY] || changes[STALE_AFTER_KEY]) updateBadge();
 });
-updateExpiryBadge();
+updateBadge();
 
 function setIconState(state) {
   const details = {

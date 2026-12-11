@@ -111,10 +111,12 @@ async function renderData(afterRender) {
   const configs = await loadConfig();
   const valuations = await loadValuations();
   programValuations = valuations;
+  staleAfterDays = await new Promise((resolve) => loadStaleAfter(resolve));
 
   loadState((state) => {
     renderExpiring(state);
     const accounts = poolAccounts(toRows(state), configs);
+    renderStale(accounts);
     // Runs once this render pass ends, on every path out of it
     if (afterRender) setTimeout(() => afterRender(accounts), 0);
     const overallTotal = accounts.reduce((sum, account) => sum + account.points, 0);
@@ -263,8 +265,8 @@ function formatExtras(account) {
   });
 }
 
-// A card is flagged once its balance has not been read for this long
-const STALE_AFTER_MS = 35 * 24 * 60 * 60 * 1000;
+// Days unread before a card is flagged stale (stale.js), set at each render
+let staleAfterDays = DEFAULT_STALE_AFTER_DAYS;
 
 /**
  * The one short tag a card shows under its balance, so every card keeps the
@@ -273,9 +275,9 @@ const STALE_AFTER_MS = 35 * 24 * 60 * 60 * 1000;
  * Returns { text, warn }.
  */
 function getCardTag(account) {
-  const age = Date.now() - new Date(account.lastUpdated).getTime();
-  if (age > STALE_AFTER_MS) {
-    return { text: `Not seen in ${Math.floor(age / (7 * 24 * 60 * 60 * 1000))} weeks`, warn: true };
+  const now = Date.now();
+  if (isStale(account, staleAfterDays, now)) {
+    return { text: `Not seen in ${Math.floor(daysSinceRead(account, now) / 7)} weeks`, warn: true };
   }
   const expiry = formatExpiry(account);
   const notes = (expiry ? [expiry] : []).concat(formatExtras(account));
@@ -403,6 +405,37 @@ function renderExpiring(state) {
     });
     section.replaceChildren(span("expiring-title", `Expiring in the next ${windowDays} days`), ...rows);
   });
+}
+
+/**
+ * The "Not updated lately" list (stale.js): one line per program and
+ * person whose balances have gone unread past the threshold, stalest first.
+ * A click opens the stalest account's saved page. Hidden when none.
+ */
+function renderStale(rows) {
+  const section = document.getElementById("stale");
+  const groups = getStaleGroups(rows, staleAfterDays, Date.now());
+  section.hidden = groups.length === 0;
+  if (section.hidden) return section.replaceChildren();
+
+  const span = (className, text) => Object.assign(document.createElement("span"), { className, textContent: text });
+  const lines = groups.map((group) => {
+    const count = group.rows.length;
+    const noun = group.rows[0].category === "Bank" ? "cards" : "accounts";
+    const line = document.createElement(group.url ? "button" : "div");
+    line.className = "stale-row";
+    line.append(
+      span("expiring-what", group.program),
+      span("expiring-where", count > 1 ? `${group.owner} · ${count} ${noun}` : group.owner),
+      span("expiring-when", `${Math.floor(group.days / 7)} weeks`),
+    );
+    if (group.url) {
+      line.title = "Open the account page";
+      line.addEventListener("click", () => chrome.tabs.create({ url: group.url }));
+    }
+    return line;
+  });
+  section.replaceChildren(span("expiring-title", `Not updated in ${staleAfterDays}+ days`), ...lines);
 }
 
 function createCategoryGroup(cat, items, configs, valuations) {

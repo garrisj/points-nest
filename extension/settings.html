@@ -32,12 +32,18 @@
 
   <section id="alerts" class="settings-section">
     <h2>Alerts</h2>
-    <p class="settings-note">Points and credits that expire this soon show in the popup and as a count on the toolbar icon. Leave it blank for the default of 90 days.</p>
+    <p class="settings-note">Both show in the popup and as a count on the toolbar icon; expiring items come first. Leave a field blank for the default of 90 days.</p>
     <div class="settings-row">
       <label for="expiry-window">Show what expires within</label>
       <input id="expiry-window" type="number" min="1" max="730" step="1" class="settings-input value-input" placeholder="90">
       <span>days</span>
       <span id="expiry-window-status" class="settings-status"></span>
+    </div>
+    <div class="settings-row settings-row-spaced">
+      <label for="stale-after">Flag balances not read for more than</label>
+      <input id="stale-after" type="number" min="1" max="730" step="1" class="settings-input value-input" placeholder="90">
+      <span>days</span>
+      <span id="stale-after-status" class="settings-status"></span>
     </div>
   </section>
 
@@ -49,7 +55,7 @@
 
   <section id="accounts" class="settings-section">
     <h2>Accounts</h2>
-    <p class="settings-note">Set each account's owner and whether it is personal or business. Where a site shows which it is, the page decides.</p>
+    <p class="settings-note">Set each account's owner and whether it is personal or business. Where a site shows which it is, the page decides. Tick Ignore to keep an account you rarely check out of the "not updated" alerts; zero balances are left out already.</p>
     <datalist id="people-list"></datalist>
     <div id="accounts-body"></div>
   </section>
@@ -88,6 +94,7 @@
   <script src="owners.js"></script>
   <script src="valuations.js"></script>
   <script src="expiry.js"></script>
+  <script src="stale.js"></script>
   <script src="export.js"></script>
   <script src="import.js"></script>
   <script src="settings.js"></script>

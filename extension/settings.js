@@ -2,7 +2,7 @@
  * settings.js
  * The settings page: point values, people, accounts and backup.
  * Relies on storage.js, model.js, holdings.js, owners.js, valuations.js,
- * expiry.js, export.js and import.js.
+ * expiry.js, stale.js, export.js and import.js.
  */
 
 const VALUE_MAX_CPP = 20;
@@ -15,7 +15,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   configs = await loadConfigs();
   document.getElementById("export-btn").addEventListener("click", () => downloadExport(configs));
   setupImportModal();
-  setupExpiryWindow();
+  setupDaysSetting("expiry-window", EXPIRY_WINDOW_KEY);
+  setupDaysSetting("stale-after", STALE_AFTER_KEY);
   render();
   onStoreChanged((changes) => {
     const onlyValues = Object.keys(changes).every((key) => key === VALUATIONS_KEY);
@@ -171,13 +172,13 @@ function valueRow(row, builtInCpp, customCpp) {
 /* ---------- Alerts ---------- */
 
 /**
- * The look-ahead window for expiry alerts. A blank field clears the stored
- * value, so the default applies.
+ * A days setting for alerts: the expiry look-ahead window or the stale
+ * threshold. A blank field clears the stored value, so the default applies.
  */
-function setupExpiryWindow() {
-  const input = document.getElementById("expiry-window");
-  const status = document.getElementById("expiry-window-status");
-  store.get(EXPIRY_WINDOW_KEY, (stored) => (input.value = stored[EXPIRY_WINDOW_KEY] || ""));
+function setupDaysSetting(inputId, key) {
+  const input = document.getElementById(inputId);
+  const status = document.getElementById(`${inputId}-status`);
+  store.get(key, (stored) => (input.value = stored[key] || ""));
 
   input.addEventListener("change", () => {
     const text = input.value.trim();
@@ -192,8 +193,8 @@ function setupExpiryWindow() {
       status.textContent = "Saved";
       setTimeout(() => (status.textContent = ""), 1500);
     };
-    if (text === "") store.remove(EXPIRY_WINDOW_KEY, saved);
-    else store.set({ [EXPIRY_WINDOW_KEY]: days }, saved);
+    if (text === "") store.remove(key, saved);
+    else store.set({ [key]: days }, saved);
   });
 }
 
@@ -247,7 +248,7 @@ function renderAccounts(rows) {
   );
 
   document.getElementById("accounts-body").replaceChildren(
-    table(["Program", "Account", "Owner", "Kind", "Last read", ""], sorted.map(accountRow)),
+    table(["Program", "Account", "Owner", "Kind", "Last read", "Ignore", ""], sorted.map(accountRow)),
   );
 }
 
@@ -275,6 +276,11 @@ function accountRow(account) {
   kind.setAttribute("aria-label", `Personal or business: ${account.provider} ${account.accountId}`);
   kind.addEventListener("change", () => setKind([account], kind.value || null, render));
 
+  const ignore = el("input", { type: "checkbox", checked: Boolean(account.staleIgnored) });
+  ignore.title = "Leave out of the \"not updated\" alerts";
+  ignore.setAttribute("aria-label", `Ignore if not updated: ${account.provider} ${account.accountId}`);
+  ignore.addEventListener("change", () => setStaleIgnored([account], ignore.checked, render));
+
   // Two clicks remove, as in the popup
   const remove = el("button", { type: "button", textContent: "Remove", className: "settings-link danger" });
   let armed = false;
@@ -298,6 +304,7 @@ function accountRow(account) {
     el("td", {}, [owner]),
     el("td", {}, [kind]),
     el("td", { textContent: new Date(account.lastUpdated).toLocaleDateString() }),
+    el("td", {}, [ignore]),
     el("td", {}, [remove]),
   ]);
 }

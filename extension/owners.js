@@ -205,6 +205,22 @@ function setKind(accounts, kind, callback) {
   });
 }
 
+/**
+ * Marks accounts to be left out of the "Not updated lately" list and badge
+ * (stale.js), or puts them back.
+ */
+function setStaleIgnored(accounts, ignored, callback) {
+  loadState((state) => {
+    accounts.forEach((account) => {
+      const stored = state.accounts[account.accountKey];
+      if (!stored) return;
+      if (ignored) stored.staleIgnored = true;
+      else delete stored.staleIgnored;
+    });
+    saveState(state, callback);
+  });
+}
+
 function removeAccounts(accounts, callback) {
   loadState((state) => {
     const accountKeys = new Set(accounts.map((account) => account.accountKey));
@@ -235,6 +251,7 @@ if (typeof module !== "undefined" && module.exports) {
     setOwner,
     renamePerson,
     setKind,
+    setStaleIgnored,
     removeAccounts,
   };
 }

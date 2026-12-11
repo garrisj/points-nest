@@ -833,7 +833,8 @@ button.modal-holding-row:hover {
   margin-bottom: var(--spacing-xs);
 }
 
-.expiring-row {
+.expiring-row,
+.stale-row {
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: var(--spacing-md);
@@ -860,6 +861,31 @@ button.modal-holding-row:hover {
 
 .expiring-row.urgent {
   color: #b91c1c;
+}
+
+/* Not updated lately (stale.js): the same layout in grey, each line a button */
+.stale {
+  background: var(--bg-secondary);
+  border-color: var(--border-color);
+}
+
+.stale .expiring-title,
+.stale-row {
+  color: var(--text-secondary);
+}
+
+button.stale-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.stale-row:hover .expiring-what {
+  color: var(--accent-color);
+  text-decoration: underline;
 }
 
 /* Import window (import.js) */

@@ -8,7 +8,8 @@
 const EXPORT_VERSION = 2;
 // The stored keys a restore writes, plus one "events:" key per holding.
 // Anything else in a file is left out.
-const RESTORE_KEYS = ["schemaVersion", "accounts", "holdings", "valuations", "displayMode", "viewMode", "expiryWindowDays"];
+const RESTORE_KEYS = ["schemaVersion", "accounts", "holdings", "valuations", "displayMode", "viewMode", "expiryWindowDays",
+  "staleAfterDays"];
 const isRestoreKey = (key) => RESTORE_KEYS.includes(key) || key.startsWith("events:");
 
 /**
@@ -121,7 +122,8 @@ function validateExport(file) {
     (isText(a.accountId) || Number.isFinite(a.accountId)) &&
     isTextOrNull(a.accountName) &&
     isTextOrNull(a.owner) &&
-    [undefined, null, "personal", "business"].includes(a.kind);
+    [undefined, null, "personal", "business"].includes(a.kind) &&
+    [undefined, true].includes(a.staleIgnored);
   if (!accounts.every(goodAccount)) {
     return fail("That export holds an account record that is not complete.");
   }
@@ -136,7 +138,7 @@ function validateExport(file) {
   if (!isMap(values) || !Object.values(values).every((cpp) => Number.isFinite(cpp) && cpp >= 0)) {
     return fail("That export holds a point value that is not a number.");
   }
-  if (raw.expiryWindowDays !== undefined && !Number.isInteger(raw.expiryWindowDays)) {
+  if (["expiryWindowDays", "staleAfterDays"].some((key) => raw[key] !== undefined && !Number.isInteger(raw[key]))) {
     return fail("That export holds an alert setting that is not a whole number.");
   }
   const histories = Object.keys(raw).filter((key) => key.startsWith("events:"));

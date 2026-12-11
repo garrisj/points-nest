@@ -75,6 +75,10 @@ body.settings-page {
   margin-bottom: 0;
 }
 
+.settings-row-spaced {
+  margin-top: var(--spacing-md);
+}
+
 .settings-table {
   width: 100%;
   border-collapse: collapse;
