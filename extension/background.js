@@ -33,7 +33,11 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
 });
 
 // Listen for messages from content.js and popup.js
-chrome.runtime.onMessage.addListener((message) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === "GET_SITE_CONFIG") {
+    configsReady.then(sendResponse);
+    return true; // the answer comes later
+  }
   if (message.type === "POINTS_SCRAPED") {
     const data = message.payload;
     console.log("[Points Nest] Received scraped points in background:", data);
@@ -73,11 +77,13 @@ chrome.windows.onFocusChanged.addListener(() => {
 
 let scraperConfigs = [];
 
-fetch(chrome.runtime.getURL("site-config.json"))
+// Loaded once. The page side asks for it with GET_SITE_CONFIG.
+const configsReady = fetch(chrome.runtime.getURL("site-config.json"))
   .then((res) => res.json())
   .then((data) => {
     scraperConfigs = data;
     updateIconForActiveTab();
+    return data;
   });
 
 function matchesSiteConfig(url) {
