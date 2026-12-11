@@ -187,11 +187,6 @@ body.two-column {
   color: #334155;
 }
 
-.account-tag.tag-warn {
-  background: #fef3c7;
-  color: #78350f;
-}
-
 .account-tag:empty {
   display: none;
 }
@@ -861,8 +856,7 @@ button.modal-holding-row:hover {
   color: #b91c1c;
 }
 
-.expiring-row,
-.stale-row {
+.alert-row {
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: var(--spacing-md);
@@ -872,27 +866,27 @@ button.modal-holding-row:hover {
   color: #78350f;
 }
 
-.expiring-what {
+.alert-program {
   font-weight: 600;
 }
 
-.expiring-where {
+.alert-detail {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.expiring-when {
+.alert-when {
   white-space: nowrap;
 }
 
-.expiring-row.urgent {
+.alert-row.urgent {
   color: #b91c1c;
 }
 
-/* Not updated lately (stale.js): the same amber box as expiring, each line a button */
-button.stale-row {
+/* An alert line with a saved page address is a button that opens it */
+button.alert-row {
   width: 100%;
   border: 0;
   background: none;
@@ -901,7 +895,7 @@ button.stale-row {
   cursor: pointer;
 }
 
-button.stale-row:hover .expiring-what {
+button.alert-row:hover .alert-program {
   color: var(--accent-color);
   text-decoration: underline;
 }

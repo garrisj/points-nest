@@ -272,18 +272,18 @@ let staleAfterDays = DEFAULT_STALE_AFTER_DAYS;
  * The one short tag a card shows under its balance, so every card keeps the
  * same height: a stale warning, else the balance expiry, else the other
  * holdings. "+N" counts what did not fit; the detail window lists it all.
- * Returns { text, warn }.
+ * Tags carry no color: the alert boxes above the accounts are where color
+ * means "act on this".
  */
 function getCardTag(account) {
   const now = Date.now();
   if (isStale(account, staleAfterDays, now)) {
-    // Grey: the amber alert above the accounts already draws the eye
-    return { text: `Not seen in ${Math.floor(daysSinceRead(account, now) / 7)} weeks`, warn: false };
+    return `Not seen in ${Math.floor(daysSinceRead(account, now) / 7)} weeks`;
   }
   const expiry = formatExpiry(account);
   const notes = (expiry ? [expiry] : []).concat(formatExtras(account));
-  if (notes.length === 0) return { text: "", warn: false };
-  return { text: notes[0] + (notes.length > 1 ? ` +${notes.length - 1}` : ""), warn: Boolean(expiry) };
+  if (notes.length === 0) return "";
+  return notes[0] + (notes.length > 1 ? ` +${notes.length - 1}` : "");
 }
 
 /**
@@ -385,6 +385,24 @@ function renderHoldings(account, openAccount) {
 const openAlertSections = new Set();
 
 /**
+ * One line in an alert list: program in bold, then owner and detail, then
+ * timing on the right. With a saved page address the line is a button that
+ * opens it.
+ */
+function alertRow({ program, detail, when, url, urgent = false }) {
+  const span = (className, text) => Object.assign(document.createElement("span"), { className, textContent: text });
+  const row = document.createElement(url ? "button" : "div");
+  row.className = `alert-row${urgent ? " urgent" : ""}`;
+  row.append(span("alert-program", program), span("alert-detail", detail), span("alert-when", when));
+  if (url) {
+    row.type = "button";
+    row.title = "Open the account page";
+    row.addEventListener("click", () => chrome.tabs.create({ url }));
+  }
+  return row;
+}
+
+/**
  * Fills an alert section: a one-line summary that opens and closes the
  * list of rows beneath it.
  */
@@ -424,31 +442,27 @@ function renderExpiring(state) {
     section.hidden = items.length === 0;
     if (section.hidden) return section.replaceChildren();
 
-    const span = (className, text) => Object.assign(document.createElement("span"), { className, textContent: text });
     const rows = items.map((item) => {
       const amount = item.unit === "USD" ? `$${formatCurrency(item.amount)}` : formatNumber(item.amount);
       const days = item.daysLeft === 0 ? "today" : item.daysLeft === 1 ? "1 day" : `${item.daysLeft} days`;
-      const row = document.createElement("div");
-      row.className = `expiring-row${item.daysLeft <= URGENT_DAYS ? " urgent" : ""}`;
-      row.append(
-        span("expiring-what", `${amount} ${item.label}`),
-        span("expiring-where", `${getValueKey(item.account)} · ${resolveOwner(item.account)}`),
-        span("expiring-when", `${formatDate(item.expiresOn)} · ${days}`),
-      );
-      return row;
+      return alertRow({
+        program: getValueKey(item.account),
+        detail: `${resolveOwner(item.account)} · ${amount} ${item.label}`,
+        when: `${formatDate(item.expiresOn)} · ${days}`,
+        url: item.account.scrapedUrl,
+        urgent: item.daysLeft <= URGENT_DAYS,
+      });
     });
-    const first = items[0];
-    const soonest = first.daysLeft === 0 ? "today" : `${formatDate(first.expiresOn)}`;
     const noun = items.length === 1 ? "item expires" : "items expire";
-    fillAlertSection(section, `${items.length} ${noun} within ${windowDays} days · soonest ${soonest}`, rows);
-    section.classList.toggle("urgent", first.daysLeft <= URGENT_DAYS);
+    fillAlertSection(section, `${items.length} ${noun} within ${windowDays} days`, rows);
+    section.classList.toggle("urgent", items[0].daysLeft <= URGENT_DAYS);
   });
 }
 
 /**
  * The "Not updated lately" list (stale.js): one line per program and
  * person whose balances have gone unread past the threshold, stalest first.
- * A click opens the stalest account's saved page. Hidden when none.
+ * Hidden when none.
  */
 function renderStale(rows) {
   const section = document.getElementById("stale");
@@ -456,22 +470,15 @@ function renderStale(rows) {
   section.hidden = groups.length === 0;
   if (section.hidden) return section.replaceChildren();
 
-  const span = (className, text) => Object.assign(document.createElement("span"), { className, textContent: text });
   const lines = groups.map((group) => {
     const count = group.rows.length;
     const noun = group.rows[0].category === "Bank" ? "cards" : "accounts";
-    const line = document.createElement(group.url ? "button" : "div");
-    line.className = "stale-row";
-    line.append(
-      span("expiring-what", group.program),
-      span("expiring-where", count > 1 ? `${group.owner} · ${count} ${noun}` : group.owner),
-      span("expiring-when", `${Math.floor(group.days / 7)} weeks`),
-    );
-    if (group.url) {
-      line.title = "Open the account page";
-      line.addEventListener("click", () => chrome.tabs.create({ url: group.url }));
-    }
-    return line;
+    return alertRow({
+      program: group.program,
+      detail: count > 1 ? `${group.owner} · ${count} ${noun}` : group.owner,
+      when: `${Math.floor(group.days / 7)} weeks`,
+      url: group.url,
+    });
   });
   const noun = groups.length === 1 ? "program" : "programs";
   fillAlertSection(section, `${groups.length} ${noun} not updated in ${staleAfterDays}+ days`, lines);
@@ -506,10 +513,9 @@ function createCategoryGroup(cat, items, configs, valuations) {
       title: cardFirst ? displayName : getAccountTitle(account),
       account: cardFirst ? getAccountTitle(account) : displayName,
       points: formatAmount(account.points),
-      tag: tag.text,
+      tag,
       icon: iconUrl,
     });
-    clone.querySelector(".account-tag").classList.toggle("tag-warn", tag.warn);
 
     // Add change indicators if changed recently (e.g. within last 24 hours)
     const cardEl = clone.querySelector(".account-card");
