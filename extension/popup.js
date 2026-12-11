@@ -112,6 +112,7 @@ async function renderData(afterRender) {
   const valuations = await loadValuations();
   programValuations = valuations;
   staleAfterDays = await new Promise((resolve) => loadStaleAfter(resolve));
+  expiryWindowDays = await new Promise((resolve) => loadExpiryWindow(resolve));
 
   loadState((state) => {
     renderExpiring(state);
@@ -265,15 +266,14 @@ function formatExtras(account) {
   });
 }
 
-// Days unread before a card is flagged stale (stale.js), set at each render
+// Alert thresholds in days (stale.js, expiry.js), set at each render
 let staleAfterDays = DEFAULT_STALE_AFTER_DAYS;
+let expiryWindowDays = DEFAULT_EXPIRY_WINDOW_DAYS;
 
 /**
  * The one short tag a card shows under its balance, so every card keeps the
  * same height: a stale warning, else the balance expiry, else the other
  * holdings. "+N" counts what did not fit; the detail window lists it all.
- * Tags carry no color: the alert boxes above the accounts are where color
- * means "act on this".
  */
 function getCardTag(account) {
   const now = Date.now();
@@ -284,6 +284,23 @@ function getCardTag(account) {
   const notes = (expiry ? [expiry] : []).concat(formatExtras(account));
   if (notes.length === 0) return "";
   return notes[0] + (notes.length > 1 ? ` +${notes.length - 1}` : "");
+}
+
+/**
+ * Colors an expiry tag to match the "Expiring soon" box: amber when the
+ * card's soonest expiry falls inside the window, red within URGENT_DAYS.
+ * Stale tags stay grey.
+ */
+function getTagLevel(account) {
+  const now = Date.now();
+  if (account.combined || isStale(account, staleAfterDays, now)) return "";
+  const dates = account.members.flatMap((member) => member.extras || []).map((holding) => holding.expiresOn);
+  const days = [account.expiresOn, ...dates]
+    .filter(Boolean)
+    .map((date) => daysUntil(date, now))
+    .filter((d) => d >= 0 && d <= expiryWindowDays);
+  if (days.length === 0) return "";
+  return Math.min(...days) <= URGENT_DAYS ? "tag-urgent" : "tag-soon";
 }
 
 /**
@@ -437,26 +454,24 @@ function fillAlertSection(section, summary, rows) {
  */
 function renderExpiring(state) {
   const section = document.getElementById("expiring");
-  loadExpiryWindow((windowDays) => {
-    const items = getExpiring(state, windowDays, Date.now());
-    section.hidden = items.length === 0;
-    if (section.hidden) return section.replaceChildren();
+  const items = getExpiring(state, expiryWindowDays, Date.now());
+  section.hidden = items.length === 0;
+  if (section.hidden) return section.replaceChildren();
 
-    const rows = items.map((item) => {
-      const amount = item.unit === "USD" ? `$${formatCurrency(item.amount)}` : formatNumber(item.amount);
-      const days = item.daysLeft === 0 ? "today" : item.daysLeft === 1 ? "1 day" : `${item.daysLeft} days`;
-      return alertRow({
-        program: getValueKey(item.account),
-        detail: `${resolveOwner(item.account)} · ${amount} ${item.label}`,
-        when: `${formatDate(item.expiresOn)} · ${days}`,
-        url: item.account.scrapedUrl,
-        urgent: item.daysLeft <= URGENT_DAYS,
-      });
+  const rows = items.map((item) => {
+    const amount = item.unit === "USD" ? `$${formatCurrency(item.amount)}` : formatNumber(item.amount);
+    const days = item.daysLeft === 0 ? "today" : item.daysLeft === 1 ? "1 day" : `${item.daysLeft} days`;
+    return alertRow({
+      program: getValueKey(item.account),
+      detail: `${resolveOwner(item.account)} · ${amount} ${item.label}`,
+      when: `${formatDate(item.expiresOn)} · ${days}`,
+      url: item.account.scrapedUrl,
+      urgent: item.daysLeft <= URGENT_DAYS,
     });
-    const noun = items.length === 1 ? "item expires" : "items expire";
-    fillAlertSection(section, `${items.length} ${noun} within ${windowDays} days`, rows);
-    section.classList.toggle("urgent", items[0].daysLeft <= URGENT_DAYS);
   });
+  const noun = items.length === 1 ? "item expires" : "items expire";
+  fillAlertSection(section, `${items.length} ${noun} within ${expiryWindowDays} days`, rows);
+  section.classList.toggle("urgent", items[0].daysLeft <= URGENT_DAYS);
 }
 
 /**
@@ -516,6 +531,8 @@ function createCategoryGroup(cat, items, configs, valuations) {
       tag,
       icon: iconUrl,
     });
+    const level = getTagLevel(account);
+    if (level) clone.querySelector(".account-tag").classList.add(level);
 
     // Add change indicators if changed recently (e.g. within last 24 hours)
     const cardEl = clone.querySelector(".account-card");

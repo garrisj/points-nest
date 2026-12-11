@@ -187,6 +187,16 @@ body.two-column {
   color: #334155;
 }
 
+.account-tag.tag-soon {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.account-tag.tag-urgent {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
 .account-tag:empty {
   display: none;
 }
