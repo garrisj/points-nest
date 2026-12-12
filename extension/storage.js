@@ -267,6 +267,79 @@ function trimHistories(needed, callback) {
   });
 }
 
+/**
+ * Moves data saved by earlier versions, which kept every account in one
+ * "latestBalances" item and each history under its bare account key. Safe
+ * to run on every start: it does nothing once the old items are gone, and a
+ * move cut short finishes on the next start.
+ */
+function moveOldStorage(callback) {
+  chrome.storage.sync.get(null, (items) => {
+    const old = items.latestBalances || {};
+
+    // An old record replaces a stored one only if newer, in case another
+    // computer on an earlier version wrote it after a previous move.
+    const accounts = {};
+    Object.entries(old).forEach(([key, account]) => {
+      const current = items[ACCOUNT_PREFIX + key];
+      if (!current || new Date(account.lastUpdated) > new Date(current.lastUpdated)) {
+        accounts[ACCOUNT_PREFIX + key] = account;
+      }
+    });
+
+    const accountKeys = new Set(Object.keys(old));
+    Object.keys(items).forEach((key) => {
+      if (key.startsWith(ACCOUNT_PREFIX)) accountKeys.add(key.slice(ACCOUNT_PREFIX.length));
+    });
+    const oldHistoryKeys = [...accountKeys].filter((key) => Array.isArray(items[key]));
+    if (!items.latestBalances && oldHistoryKeys.length === 0) {
+      callback();
+      return;
+    }
+
+    // Histories move ten at a time, each batch written before its old items
+    // are removed, so storage never holds two full copies.
+    const batches = [];
+    for (let i = 0; i < oldHistoryKeys.length; i += 10) {
+      batches.push(oldHistoryKeys.slice(i, i + 10));
+    }
+    const moveHistories = () => {
+      const batch = batches.shift();
+      if (!batch) {
+        console.log(
+          `[Points Nest] Moved ${Object.keys(old).length} accounts and ${oldHistoryKeys.length} histories to per-account storage.`,
+        );
+        callback();
+        return;
+      }
+      const packed = {};
+      batch.forEach((key) => {
+        const entries = parseHistoryEntries([
+          ...unpackHistory(items[HISTORY_PREFIX + key]),
+          ...items[key],
+        ]);
+        const unique = [...new Map(entries.map((entry) => [entry.timestamp, entry])).values()];
+        packed[HISTORY_PREFIX + key] = packHistory(
+          unique.slice(-MAX_HISTORY_ENTRIES).map((e) => encodeHistoryEntry(e.timestamp, e.points)),
+        );
+      });
+      writeItems(packed, (error) => {
+        if (error) callback();
+        else chrome.storage.sync.remove(batch, moveHistories);
+      });
+    };
+
+    if (!items.latestBalances) {
+      moveHistories();
+      return;
+    }
+    writeItems(accounts, (error) => {
+      if (error) callback();
+      else chrome.storage.sync.remove("latestBalances", moveHistories);
+    });
+  });
+}
+
 // Export for Node.js / testing environments
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {

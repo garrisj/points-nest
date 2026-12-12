@@ -9,17 +9,22 @@ let cachedBalances = null;
 let isCacheLoaded = false;
 const pendingQueue = [];
 
-// Load from storage initially
-loadBalances((balances) => {
-  cachedBalances = balances;
-  isCacheLoaded = true;
-  console.log("[Points Nest] Background cachedBalances loaded from storage sync:", cachedBalances);
-  // Process any queued scrapes that came in before the cache was loaded
-  while (pendingQueue.length > 0) {
-    const data = pendingQueue.shift();
-    processScrapedData(data);
-  }
-});
+// Move data saved by earlier versions, then load from storage
+moveOldStorage(() =>
+  loadBalances((balances) => {
+    cachedBalances = balances;
+    isCacheLoaded = true;
+    console.log(
+      "[Points Nest] Background cachedBalances loaded from storage sync:",
+      cachedBalances,
+    );
+    // Process any queued scrapes that came in before the cache was loaded
+    while (pendingQueue.length > 0) {
+      const data = pendingQueue.shift();
+      processScrapedData(data);
+    }
+  }),
+);
 
 // Also keep cache in sync with storage updates from elsewhere (e.g. other devices syncing)
 chrome.storage.onChanged.addListener((changes, areaName) => {
