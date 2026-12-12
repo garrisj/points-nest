@@ -142,6 +142,14 @@ function readLists(listRules, getRows, getText) {
     if (items.includes(null)) failed.add(list.type);
     const held = list.skipZero ? items.filter((item) => item && item.amount !== 0) : items;
     lists[list.type] = (lists[list.type] || []).concat(held);
+
+    // A page that shows only some rows ("Showing 3/5", with a Show more
+    // button) marks the list partial: the rows shown are saved, and none
+    // left out is taken as used.
+    if (list.shown) {
+      const count = (getText(list.shown.selector) || "").match(new RegExp(list.shown.pattern));
+      if (count && Number(count[1]) < Number(count[2])) lists.partial = (lists.partial || []).concat(list.type);
+    }
   });
 
   failed.forEach((type) => {

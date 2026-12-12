@@ -26,10 +26,13 @@ function getListHoldingId(accountKey, type, item) {
  * holding type to the rows its page showed: { funds: [{ label, amount,
  * unit, total, expiresOn, id }] }. Only the types present are touched: a
  * listed type with no rows marks that type's holdings gone; a type left out
- * is left alone. Returns true when anything changed.
+ * is left alone. A type named in `lists.partial` was shown only in part, so
+ * none of its holdings is marked gone. Returns true when anything changed.
  */
 function applyLists(state, accountKey, lists, seenAt) {
   let changed = false;
+  // Types the page showed only some of: nothing missing is marked gone
+  const partial = new Set((lists && lists.partial) || []);
 
   Object.entries(lists || {}).forEach(([type, items]) => {
     if (!LIST_TYPES.includes(type)) return;
@@ -79,6 +82,7 @@ function applyLists(state, accountKey, lists, seenAt) {
       };
     });
 
+    if (partial.has(type)) return;
     Object.values(state.holdings).forEach((holding) => {
       const listed = holding.accountKey === accountKey && holding.type === type && holding.source === "captured";
       if (listed && holding.state === "active" && !seen.has(holding.holdingId)) {

@@ -67,6 +67,20 @@ assert.ok(state.holdings["air_9:certificate:a1"]);
 applyCapture(state, capture(7, { points: 140 }), now(5) + GONE_KEEP_MS + 1000);
 assert.ok(!state.holdings["air_9:certificate:a1"] && state.holdings["air_9:balance"].amount === 140);
 
+// A page that shows only some rows ("Showing 1/2") marks the list partial: nothing left out goes.
+const shownRule = [{ type: "funds", row: "r", label: "Credit", amount: { selector: "a", parse: "money" }, id: { selector: "i", parse: "text" },
+  shown: { selector: ".count", pattern: "(\\d+)\\s*/\\s*(\\d+)" } }];
+const pageText = (count) => (selector, row) => (row ? row[selector] : selector === ".count" ? count : null);
+const oneShown = readLists(shownRule, () => [{ a: "$5.00", i: "C1" }], pageText("Showing 1/2"));
+assert.deepStrictEqual(oneShown.partial, ["funds"]);
+assert.strictEqual(readLists(shownRule, () => [{ a: "$5.00", i: "C1" }], pageText("Showing 1/1")).partial, undefined);
+const wallet = { accounts: {}, holdings: {} };
+applyLists(wallet, "w", { funds: [{ label: "Credit", amount: 5, id: "C1" }, { label: "Credit", amount: 7, id: "C2" }] }, "2026-01-01T00:00:00.000Z");
+applyLists(wallet, "w", oneShown, "2026-01-02T00:00:00.000Z");
+assert.strictEqual(wallet.holdings["w:funds:c2"].state, "active");
+applyLists(wallet, "w", { funds: oneShown.funds }, "2026-01-03T00:00:00.000Z");
+assert.strictEqual(wallet.holdings["w:funds:c2"].state, "gone");
+
 // Site rules, against rows shaped like their pages. A row maps each selector to its text.
 const sites = require("../extension/site-config.json");
 const listsOf = (site, rows) => readLists(sites.find((s) => s.siteName === site && s.lists).lists, () => rows, (selector, row) => row[selector] || null);

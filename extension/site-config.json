@@ -195,6 +195,39 @@
     }
   },
   {
+    "siteName": "Alaska Atmos",
+    "category": "Airline",
+    "icon": "https://www.alaskaair.com/favicon.ico",
+    "urlRegex": "https://www.alaskaair.com/atmosrewards/account/wallet",
+    "selectors": {
+      "accountName": "#borealis-header::attr(guestinfo)",
+      "accountId": "#borealis-header::attr(guestinfo)",
+      "programName": "#borealis-header::attr(guestinfo)",
+      "rewardsValue": "#borealis-header::attr(guestinfo)"
+    },
+    "normalizations": {
+      "accountName": { "pattern": "^.*\"first_name\":\"([^\"]+)\".*$", "replace": "$1", "transform": "titlecase" },
+      "accountId": { "pattern": "^.*\"loyalty_number\":\"([^\"]+)\".*$", "replace": "$1" },
+      "programName": [
+        { "pattern": "^.*\"loyalty_tier\":\"([^\"]+)\".*$", "replace": "$1" },
+        { "pattern": "^Regular$", "replace": "Member" }
+      ],
+      "rewardsValue": { "pattern": "^.*\"loyalty_points\":(\\d+).*$", "replace": "$1" }
+    },
+    "lists": [
+      {
+        "type": "funds",
+        "row": "tr.certificate",
+        "label": { "selector": ".certificate__text span" },
+        "amount": { "selector": "td.col-align-right", "parse": "money" },
+        "expiresOn": { "selector": "td:nth-child(2)", "parse": "date" },
+        "id": { "selector": ".certificate__detail", "parse": "text" },
+        "skipZero": true,
+        "shown": { "selector": ".total-count-text", "pattern": "(\\d+)\\s*/\\s*(\\d+)" }
+      }
+    ]
+  },
+  {
     "siteName": "Delta Skymiles",
     "category": "Airline",
     "icon": "https://www.delta.com/favicon.ico",

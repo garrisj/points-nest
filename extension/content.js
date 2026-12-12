@@ -101,10 +101,11 @@ function extractText(selectorInput, optional = false, root = document) {
 
 /**
  * Normalizes a string value using an array of regex replacement rules.
- * Handled gracefully and optionally.
+ * Handled gracefully and optionally. A list of rules applies in order.
  */
 function normalizeString(value, rule) {
   if (!rule) return value;
+  if (Array.isArray(rule)) return rule.reduce((result, step) => normalizeString(result, step), value);
 
   let result = value;
 
