@@ -192,7 +192,7 @@ body.two-column {
   white-space: nowrap;
 }
 
-/* Program view: the same two labeled slots on every card */
+/* Program view: the same two labeled slots on every card, each on one line */
 .account-summary {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -202,11 +202,13 @@ body.two-column {
 
 .account-summary > div {
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  gap: var(--spacing-sm);
   min-width: 0;
 }
 
 .summary-label {
+  flex-shrink: 0;
   font-size: var(--font-size-xs);
   color: var(--text-secondary);
 }
