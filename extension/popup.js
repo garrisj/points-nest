@@ -233,26 +233,22 @@ function formatDate(isoDate) {
 }
 
 /**
- * The account in a combined program row whose points expire first, if any.
- */
-function soonestExpiring(account) {
-  return account.rows.filter((row) => row.expiresOn).sort((a, b) => a.expiresOn.localeCompare(b.expiresOn))[0];
-}
-
-/**
  * Returns a short expiry note for a card, such as "5,000 expire May 1, 2027",
- * or an empty string when the row has no expiry date. A combined program row
- * shows the account that expires first.
+ * or an empty string when the row has no expiry date.
  */
 function formatExpiry(account) {
-  if (account.combined) {
-    const soonest = soonestExpiring(account);
-    return soonest ? formatExpiry(soonest) : "";
-  }
-  if (!account.expiresOn) return "";
+  if (account.combined || !account.expiresOn) return "";
   const date = formatDate(account.expiresOn);
   const partial = account.expiringAmount != null && account.expiringAmount !== account.points;
   return partial ? `${formatNumber(account.expiringAmount)} expire ${date}` : `Expires ${date}`;
+}
+
+/**
+ * The holdings beside the balance across a row's accounts, leaving out any
+ * that are empty, such as $0.00 of travel funds.
+ */
+function getExtraHoldings(account) {
+  return account.members.flatMap((member) => member.extras || []).filter((holding) => holding.amount > 0);
 }
 
 /**
@@ -263,12 +259,10 @@ function formatExpiry(account) {
 function formatExtras(account) {
   // Holdings of one kind share a line: their sum, count and nearest expiry
   const groups = {};
-  account.members
-    .flatMap((member) => member.extras || [])
-    .forEach((holding) => {
-      const key = `${holding.type}|${holding.label}|${holding.unit}`;
-      (groups[key] = groups[key] || []).push(holding);
-    });
+  getExtraHoldings(account).forEach((holding) => {
+    const key = `${holding.type}|${holding.label}|${holding.unit}`;
+    (groups[key] = groups[key] || []).push(holding);
+  });
 
   return Object.values(groups).map((group) => {
     const { label, unit } = group[0];
@@ -289,16 +283,13 @@ let expiryWindowDays = DEFAULT_EXPIRY_WINDOW_DAYS;
  * The one short tag a card shows under its balance, so every card keeps the
  * same height: a stale warning, else the balance expiry, else the other
  * holdings. "+N" counts what did not fit; the detail window lists it all.
- * In the program view the holdings sit on the line beside the tag, so the
- * tag holds only a stale warning or the first points expiry.
  */
-function getCardTag(account, programView) {
+function getCardTag(account) {
   const now = Date.now();
-  if (!account.combined && isStale(account, staleAfterDays, now)) {
+  if (isStale(account, staleAfterDays, now)) {
     return `Not seen in ${Math.floor(daysSinceRead(account, now) / 7)} weeks`;
   }
   const expiry = formatExpiry(account);
-  if (programView) return expiry;
   const notes = (expiry ? [expiry] : []).concat(formatExtras(account));
   if (notes.length === 0) return "";
   return notes[0] + (notes.length > 1 ? ` +${notes.length - 1}` : "");
@@ -309,18 +300,68 @@ function getCardTag(account, programView) {
  * card's soonest expiry falls inside the window, red within URGENT_DAYS.
  * Stale tags stay grey.
  */
-function getTagLevel(account, programView) {
+function getTagLevel(account) {
   const now = Date.now();
-  if (!account.combined && isStale(account, staleAfterDays, now)) return "";
-  // In the program view the tag holds only the first points expiry
-  const soonest = account.combined ? soonestExpiring(account) : account;
-  const dates = programView ? [] : account.members.flatMap((member) => member.extras || []).map((holding) => holding.expiresOn);
-  const days = [soonest && soonest.expiresOn, ...dates]
-    .filter(Boolean)
-    .map((date) => daysUntil(date, now))
-    .filter((d) => d >= 0 && d <= expiryWindowDays);
-  if (days.length === 0) return "";
-  return Math.min(...days) <= URGENT_DAYS ? "tag-urgent" : "tag-soon";
+  if (isStale(account, staleAfterDays, now)) return "";
+  const next = getNextExpiry(account, now);
+  return next ? next.level && `tag-${next.level}` : "";
+}
+
+/**
+ * The soonest date on which anything in a row expires (its points, credits
+ * or free nights), with "soon" inside the expiry window and "urgent" within
+ * URGENT_DAYS. Null when nothing has a date ahead.
+ */
+function getNextExpiry(account, now = Date.now()) {
+  const rows = account.combined ? account.rows : [account];
+  const dates = rows.map((row) => row.expiresOn).concat(getExtraHoldings(account).map((holding) => holding.expiresOn));
+  const date = dates.filter((d) => d && daysUntil(d, now) >= 0).sort()[0];
+  if (!date) return null;
+  const days = daysUntil(date, now);
+  return { date, level: days <= URGENT_DAYS ? "urgent" : days <= expiryWindowDays ? "soon" : "" };
+}
+
+/**
+ * The program view's summary: the same two slots on every card of a
+ * category. Hotels show free nights, airlines credits, banks how many
+ * accounts the program covers; all show the next expiry.
+ */
+function getProgramSummary(account) {
+  const extras = getExtraHoldings(account);
+  const sum = (holdings) => holdings.reduce((total, holding) => total + holding.amount, 0);
+  let first;
+  if (account.category === "Hotel") {
+    const nights = sum(extras.filter((holding) => holding.type === "certificate"));
+    first = { label: "Free nights", value: nights ? formatNumber(nights) : "" };
+  } else if (account.category === "Airline") {
+    const credits = sum(extras.filter((holding) => holding.unit === "USD"));
+    first = { label: "Credits", value: credits ? `$${formatCurrency(credits)}` : "" };
+  } else {
+    first = { label: "Accounts", value: formatNumber(account.members.length) };
+  }
+  const next = getNextExpiry(account);
+  return [first, { label: "Next expiry", value: next ? formatDate(next.date) : "", level: next && next.level }];
+}
+
+/**
+ * The summary line for a program view card: two labeled slots, with a dash
+ * for an empty one.
+ */
+function buildProgramSummary(account) {
+  const line = document.createElement("div");
+  line.className = "account-summary";
+  getProgramSummary(account).forEach(({ label, value, level }) => {
+    const slot = document.createElement("div");
+    const name = document.createElement("span");
+    name.className = "summary-label";
+    name.textContent = label;
+    const text = document.createElement("span");
+    text.className = `summary-value${value ? "" : " empty"}${level ? ` ${level}` : ""}`;
+    text.textContent = value || "—";
+    slot.append(name, text);
+    line.appendChild(slot);
+  });
+  return line;
 }
 
 /**
@@ -549,11 +590,9 @@ function createCategoryGroup(cat, items, configs, valuations) {
     const cpp = getValuationCpp(account, valuations);
     const formatAmount = (points) =>
       currentDisplayMode === "usd" ? `$${formatCurrency(points * (cpp / 100))}` : formatNumber(points);
-    // The program view shows each program's free nights and credits, not its
-    // accounts; the program window lists those
     const programView = currentViewMode === "program";
-    const displayName = programView ? formatExtras(account).join(" · ") : getCardSubtitle(account);
-    const tag = getCardTag(account, programView);
+    const displayName = getCardSubtitle(account);
+    const tag = getCardTag(account);
 
     // A bank card leads with its card name; the program sits below it
     const cardFirst = account.category === "Bank" && !programView;
@@ -564,8 +603,10 @@ function createCategoryGroup(cat, items, configs, valuations) {
       tag,
       icon: iconUrl,
     });
-    const level = getTagLevel(account, programView);
+    const level = getTagLevel(account);
     if (level) clone.querySelector(".account-tag").classList.add(level);
+    // The program view swaps the second line for the same summary on every card
+    if (programView) clone.querySelectorAll(".account-line")[1].replaceWith(buildProgramSummary(account));
 
     // Add change indicators if changed recently (e.g. within last 24 hours)
     const cardEl = clone.querySelector(".account-card");

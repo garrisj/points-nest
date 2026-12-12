@@ -192,6 +192,47 @@ body.two-column {
   white-space: nowrap;
 }
 
+/* Program view: the same two labeled slots on every card */
+.account-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-md);
+  margin-top: var(--spacing-xs);
+}
+
+.account-summary > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.summary-label {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.summary-value {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.summary-value.empty {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.summary-value.soon {
+  color: var(--soon-text);
+}
+
+.summary-value.urgent {
+  color: var(--urgent-text);
+}
+
 .account-tag {
   flex-shrink: 0;
   max-width: 62%;
