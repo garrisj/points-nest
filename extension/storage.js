@@ -18,6 +18,9 @@ const MAX_HISTORY_ENTRIES = 100;
 const STORAGE_AREA = "sync";
 const store = chrome.storage[STORAGE_AREA];
 const STORAGE_QUOTA = store.QUOTA_BYTES || 102400;
+// Sync's other limits: bytes in one item, and items in all
+const STORAGE_ITEM_QUOTA = store.QUOTA_BYTES_PER_ITEM || 8192;
+const STORAGE_MAX_ITEMS = store.MAX_ITEMS || 512;
 // Past TRIM_AT of the limit, history is trimmed back to WARN_AT, where the
 // popup and settings page start to warn.
 const WARN_AT = 0.9;
@@ -236,6 +239,8 @@ if (typeof module !== "undefined" && module.exports) {
     MAX_HISTORY_ENTRIES,
     STORAGE_AREA,
     STORAGE_QUOTA,
+    STORAGE_ITEM_QUOTA,
+    STORAGE_MAX_ITEMS,
     WARN_AT,
     writeItems,
     moveFromLocal,

@@ -90,7 +90,18 @@ saveState(state, () => {
       restoreExport(backup.raw, () => {
         delete backup.raw.injected;
         assert.deepStrictEqual(fromItems(storage.data), backup.raw);
-        console.log("ok household");
+
+        // A backup with an account too large for one sync item is refused before anything is cleared.
+        const before = JSON.stringify(storage.data);
+        const big = JSON.parse(JSON.stringify(backup.raw));
+        for (let i = 0; i < 80; i++) {
+          big.holdings[`hyatt_h2:certificate:n${i}`] = { ...big.holdings["hyatt_h2:balance"], holdingId: `hyatt_h2:certificate:n${i}`, type: "certificate", label: `Free Night ${i}`, amount: 1, unit: "count" };
+        }
+        restoreExport(big, (error) => {
+          assert.match(error, /hyatt_h2 needs \d+ KB/);
+          assert.strictEqual(JSON.stringify(storage.data), before);
+          console.log("ok household");
+        });
       });
     });
   })));

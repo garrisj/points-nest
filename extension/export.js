@@ -157,15 +157,47 @@ function validateExport(file) {
 }
 
 /**
+ * Checks that items fit sync's limits: bytes per item, bytes in all and the
+ * number of items. History is trimmed first, as a save would. Returns the
+ * items to write, or an error message.
+ */
+function fitItems(items) {
+  const big = Object.keys(items).find((key) => itemBytes(key, items[key]) > STORAGE_ITEM_QUOTA);
+  if (big) {
+    const kb = Math.ceil(itemBytes(big, items[big]) / 1024);
+    return { error: `The account ${big.slice(2)} needs ${kb} KB, over the 8 KB one account can use.` };
+  }
+  const fitted = { ...items };
+  Object.entries(trimHistories(fitted, STORAGE_QUOTA * WARN_AT)).forEach(([key, value]) => {
+    if (value) fitted[key] = value;
+    else delete fitted[key];
+  });
+  if (totalBytes(fitted) > STORAGE_QUOTA) return { error: "The data is larger than sync storage holds." };
+  if (Object.keys(fitted).length > STORAGE_MAX_ITEMS) return { error: "The data has more items than sync storage holds." };
+  return { items: fitted };
+}
+
+/**
  * Replaces everything in storage with the `raw` section of an export,
- * keeping only the keys the extension stores.
+ * keeping only the keys the extension stores. Nothing is cleared unless the
+ * new data fits, and if the write still fails the old data is put back.
+ * Calls back with an error message, or nothing on success.
  */
 function restoreExport(raw, callback) {
   const kept = Object.fromEntries(Object.entries(raw).filter(([key]) => isRestoreKey(key)));
-  store.clear(() => writeItems(toItems(kept), [], callback));
+  const fit = fitItems(toItems(kept));
+  if (fit.error) return callback(fit.error);
+  store.get(null, (old) => {
+    store.clear(() =>
+      writeItems(fit.items, [], (error) => {
+        if (!error) return callback();
+        store.clear(() => store.set(old, () => callback(`Saving failed: ${error.message}`)));
+      }),
+    );
+  });
 }
 
 // Export for Node.js / testing environments
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { EXPORT_VERSION, buildExport, downloadExport, validateExport, restoreExport };
+  module.exports = { EXPORT_VERSION, buildExport, downloadExport, validateExport, fitItems, restoreExport };
 }

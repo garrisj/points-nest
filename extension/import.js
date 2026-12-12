@@ -63,9 +63,11 @@ function setupImportModal() {
 
   confirmBtn.addEventListener("click", () => {
     if (!pendingRaw) return;
-    restoreExport(pendingRaw, () => {
+    restoreExport(pendingRaw, (error) => {
       reset();
-      status.textContent = "Import complete.";
+      status.textContent = error
+        ? `Import failed. ${error} Your stored data was not changed.`
+        : "Import complete.";
     });
   });
 }
