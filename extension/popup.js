@@ -133,6 +133,7 @@ async function renderData() {
 
   loadBalances((latestBalances) => {
     const accounts = Object.values(latestBalances);
+    renderExpiring(accounts);
     const overallTotal = accounts.reduce((sum, account) => sum + account.points, 0);
 
     const titleTotalEl = document.getElementById("title-total");
@@ -363,6 +364,67 @@ function bindData(element, data) {
       el.src = data[key];
     }
   });
+}
+
+// Whether the user opened the "expiring" list in this popup session, so a
+// redraw keeps it open. It starts collapsed each time the popup opens.
+let expiringOpen = false;
+
+/**
+ * The "expiring" box above the accounts (expiry.js): a one-line summary that
+ * opens a list with one row per account, soonest first. A row opens the
+ * account's page. Hidden when nothing expires within the window.
+ */
+function renderExpiring(accounts) {
+  const section = document.getElementById("expiring");
+  const items = getExpiring(accounts);
+  section.hidden = items.length === 0;
+  if (section.hidden) return section.replaceChildren();
+
+  const span = (className, text) =>
+    Object.assign(document.createElement("span"), { className, textContent: text });
+  const rows = items.map((item) => {
+    const days =
+      item.daysLeft === 0 ? "today" : item.daysLeft === 1 ? "1 day" : `${item.daysLeft} days`;
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = `alert-row${item.daysLeft <= URGENT_DAYS ? " urgent" : ""}`;
+    row.title = "Open the account page";
+    row.append(
+      span("alert-program", item.account.provider),
+      span("alert-detail", `${item.account.accountName} · ${formatNumber(item.amount)} pts`),
+      span("alert-when", `${formatDate(item.expiresOn)} · ${days}`),
+    );
+    if (item.account.scrapedUrl) {
+      row.addEventListener("click", () => chrome.tabs.create({ url: item.account.scrapedUrl }));
+    }
+    return row;
+  });
+
+  const list = document.createElement("div");
+  list.className = "alert-rows";
+  list.hidden = !expiringOpen;
+  list.append(...rows);
+
+  const noun = items.length === 1 ? "account has" : "accounts have";
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "alert-toggle";
+  toggle.setAttribute("aria-expanded", String(expiringOpen));
+  const chevron = span("alert-chevron", expiringOpen ? "▾" : "▸");
+  toggle.append(
+    chevron,
+    span("", `${items.length} ${noun} points expiring within ${EXPIRY_WINDOW_DAYS} days`),
+  );
+  toggle.addEventListener("click", () => {
+    expiringOpen = list.hidden;
+    list.hidden = !expiringOpen;
+    toggle.setAttribute("aria-expanded", String(expiringOpen));
+    chevron.textContent = expiringOpen ? "▾" : "▸";
+  });
+
+  section.replaceChildren(toggle, list);
+  section.classList.toggle("urgent", items[0].daysLeft <= URGENT_DAYS);
 }
 
 /**
