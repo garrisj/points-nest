@@ -65,6 +65,44 @@
     }
   },
   {
+    "siteName": "Amex",
+    "category": "Bank",
+    "partnerPrograms": ["SkyMiles", "Hilton", "Bonvoy"],
+    "pooled": true,
+    "icon": "https://www.americanexpress.com/favicon.ico",
+    "urlRegex": "https://global\\.americanexpress\\.com/overview",
+    "selectors": {
+      "accountName": [
+        "[data-testid=\"rewards-tile\"]:not(:has([data-testid=\"rewards-label-id\"])) [data-locator-id=\"loyalty-tooltip-label\"] p:first-child",
+        "[data-testid=\"rewards-tile\"]:not(:has([data-testid=\"rewards-label-id\"])) [data-locator-id=\"loyalty-card-title\"]"
+      ],
+      "accountId": [
+        "[data-testid=\"rewards-tile\"]:not(:has([data-testid=\"rewards-label-id\"])) [data-locator-id=\"loyalty-tooltip-label\"] p:first-child",
+        "[data-testid=\"rewards-tile\"]:not(:has([data-testid=\"rewards-label-id\"])) [data-locator-id=\"loyalty-card-title\"]"
+      ],
+      "programName": "[data-testid=\"rewards-tile\"]:not(:has([data-testid=\"rewards-label-id\"])) [id$=\"-name\"]",
+      "rewardsValue": "[data-testid=\"rewards-tile\"]:not(:has([data-testid=\"rewards-label-id\"])) [data-testid=\"reward-balance\"] .heading-sans-small-bold"
+    },
+    "normalizations": {
+      "accountName": {
+        "pattern": "^(?:Amex )?(.*?)(?: Card)?®?(?: Card)?\\s*(?:••••|\\(-)\\d+\\)?$",
+        "replace": "$1"
+      },
+      "accountId": {
+        "pattern": ".*(?:••••|\\(-)(\\d+)\\)?$",
+        "replace": "$1"
+      },
+      "programName": {
+        "pattern": "® points",
+        "replace": ""
+      },
+      "rewardsValue": {
+        "pattern": "^([\\d,]+).*$",
+        "replace": "$1"
+      }
+    }
+  },
+  {
     "siteName": "World of Hyatt",
     "category": "Hotel",
     "icon": "https://www.hyatt.com/favicon.ico",
