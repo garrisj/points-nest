@@ -148,13 +148,16 @@ function processScrapedData(data) {
   } else {
     // Balance has not changed, but we successfully checked it.
     // Throttle storage writes (updates to lastUpdated) to once per minute to avoid sync write quota limits.
-    // A tier change is saved at once, since the account key no longer includes it.
+    // A change of tier or expiry is saved at once, since the balance alone would not show it.
     const prevUpdated = existingData.lastUpdated;
     const elapsed = Date.now() - new Date(prevUpdated).getTime();
-    if (elapsed > 60000 || existingData.programName !== data.programName) {
-      // Update the lastUpdated timestamp and tier only
+    const keptFields = ["programName", "expiresOn", "expiringAmount"].filter(
+      (field) => field in data,
+    );
+    if (elapsed > 60000 || keptFields.some((field) => existingData[field] !== data[field])) {
+      // Update the lastUpdated timestamp, tier and expiry only
       existingData.lastUpdated = data.lastUpdated;
-      existingData.programName = data.programName;
+      keptFields.forEach((field) => (existingData[field] = data[field]));
       cachedBalances[key] = existingData;
       saveAccount(cachedBalances[key]);
     }

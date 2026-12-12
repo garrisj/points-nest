@@ -61,7 +61,7 @@ function isValidConfig(config) {
  * Iterates through the array and evaluates each selector in strict priority order.
  * Supports inlined Scrapy-style attribute extraction syntax: "selector::attr(attributeName)".
  */
-function extractText(selectorInput) {
+function extractText(selectorInput, optional = false) {
   if (!selectorInput) return null;
 
   // Standardize single strings into arrays
@@ -91,9 +91,11 @@ function extractText(selectorInput) {
     }
   }
 
-  console.warn(
-    `[Points Nest] Selector "${JSON.stringify(selectorInput)}" did not match any element on the page.`,
-  );
+  if (!optional) {
+    console.warn(
+      `[Points Nest] Selector "${JSON.stringify(selectorInput)}" did not match any element on the page.`,
+    );
+  }
   return null;
 }
 
@@ -174,7 +176,27 @@ async function scrapeData(config) {
     points: rewardsPoints,
     lastUpdated: new Date().toISOString(),
     scrapedUrl: window.location.href,
+    ...readExpiry(config),
   };
+}
+
+/**
+ * Reads when the balance's points expire, for a config that declares it
+ * under `fields` (see fields.js). A failure here is logged and never blocks
+ * the balance.
+ */
+function readExpiry(config) {
+  if (!config.fields) return {};
+  try {
+    const fields = readFields(config.fields, (selector) => extractText(selector, true));
+    return {
+      expiresOn: fields["balance.expiresOn"] ?? null,
+      expiringAmount: fields["balance.expiringAmount"] ?? null,
+    };
+  } catch (error) {
+    console.error("[Points Nest] Could not read the expiry:", error);
+    return {};
+  }
 }
 
 let scrapeAttemptsInterval = null;
@@ -202,7 +224,7 @@ async function scheduleScraperWithRetry() {
   console.log("[Points Nest] Start scraping on matched URL with config: ", activeConfig);
 
   let attempts = 0;
-  let lastScrapedPoints = null;
+  let lastSignature = null;
   const interval = 1000;
   const maxAttempts = 20;
 
@@ -211,7 +233,9 @@ async function scheduleScraperWithRetry() {
     const data = await scrapeData(activeConfig);
     if (data != null) {
       const isLastAttempt = attempts >= maxAttempts;
-      const hasStabilized = lastScrapedPoints !== null && lastScrapedPoints === data.points;
+      // Stable means the balance and any expiry read the same twice
+      const signature = JSON.stringify([data.points, data.expiresOn, data.expiringAmount]);
+      const hasStabilized = lastSignature === signature;
       if ((data.points > 0 && hasStabilized) || isLastAttempt) {
         stopScraperRetry();
         chrome.runtime.sendMessage({
@@ -220,7 +244,7 @@ async function scheduleScraperWithRetry() {
         });
         console.log("[Points Nest] Scraped rewards data successfully:", data);
       } else {
-        lastScrapedPoints = data.points;
+        lastSignature = signature;
         console.log(
           "[Points Nest] Scraped rewards points is loading or animating, will retry:",
           data.points,

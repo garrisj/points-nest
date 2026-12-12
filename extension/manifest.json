@@ -61,7 +61,7 @@
         "https://www.southwest.com/*",
         "https://eservice.evaair.com/*"
       ],
-      "js": ["content.js"],
+      "js": ["fields.js", "content.js"],
       "run_at": "document_end"
     }
   ]

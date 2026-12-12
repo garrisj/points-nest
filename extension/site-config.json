@@ -129,6 +129,13 @@
         "pattern": "Hi, ([^\\s]+).*",
         "replace": "$1"
       }
+    },
+    "fields": {
+      "balance.expiresOn": {
+        "selector": "[data-testid=\"account-WalletWidget\"] .points_wrapper .points-subheader",
+        "pattern": "Expires\\s+(.+)",
+        "parse": "date"
+      }
     }
   },
   {
@@ -327,6 +334,18 @@
         "pattern": "^Member\\s*#\\s*([A-Z0-9]+)[\\s\\S]*$",
         "replace": "$1"
       }
+    },
+    "fields": {
+      "balance.expiresOn": {
+        "selector": "[data-testid=\"membership-points-info-card-expiration-message\"]",
+        "pattern": "expire on (\\d+/\\d+/\\d+)",
+        "parse": "date"
+      },
+      "balance.expiringAmount": {
+        "selector": "[data-testid=\"membership-points-info-card-expiration-message\"]",
+        "pattern": "^([\\d,]+) of your points",
+        "parse": "number"
+      }
     }
   },
   {
@@ -378,6 +397,16 @@
       "programName": {
         "pattern": "^\\s*Your (.+?) Card Validity:[\\s\\S]*$",
         "replace": "$1"
+      }
+    },
+    "fields": {
+      "balance.expiresOn": {
+        "selector": "main.content tr.table-dataRow td[data-head=\"Valid Through\"]",
+        "parse": "monthEnd"
+      },
+      "balance.expiringAmount": {
+        "selector": "main.content tr.table-dataRow td[data-head=\"Mileage\"]",
+        "parse": "number"
       }
     }
   }
