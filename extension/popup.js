@@ -248,7 +248,7 @@ function formatExpiry(account) {
  * that are empty, such as $0.00 of travel funds.
  */
 function getExtraHoldings(account) {
-  return account.members.flatMap((member) => member.extras || []).filter((holding) => holding.amount > 0);
+  return (account.members || [account]).flatMap((member) => member.extras || []).filter((holding) => holding.amount > 0);
 }
 
 /**
@@ -423,16 +423,14 @@ function renderHoldings(account, openAccount) {
   // In a program window each extra names its owner
   const ownerOf = {};
   (account.rows || []).forEach((row) => row.members.forEach((member) => (ownerOf[member.accountKey] = row.owner)));
-  members
-    .flatMap((member) => member.extras || [])
-    .forEach((holding) => {
-      const expiry = holding.expiresOn ? `Expires ${formatDate(holding.expiresOn)}` : "No expiry shown";
-      rows.push({
-        label: holding.label,
-        note: account.combined ? `${ownerOf[holding.accountKey]} · ${expiry}` : expiry,
-        value: holding.unit === "USD" ? `$${formatCurrency(holding.amount)}` : formatNumber(holding.amount),
-      });
+  getExtraHoldings(account).forEach((holding) => {
+    const expiry = holding.expiresOn ? `Expires ${formatDate(holding.expiresOn)}` : "No expiry shown";
+    rows.push({
+      label: holding.label,
+      note: account.combined ? `${ownerOf[holding.accountKey]} · ${expiry}` : expiry,
+      value: holding.unit === "USD" ? `$${formatCurrency(holding.amount)}` : formatNumber(holding.amount),
     });
+  });
 
   listEl.replaceChildren(
     ...rows.map((row) => {
