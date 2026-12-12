@@ -171,9 +171,26 @@ function getAccountHistory(account, callback) {
  * Appends a new balance entry to the account's history in Chrome sync storage
  * if the points balance has changed.
  */
+// The pending history update for each history key (see updatePointsHistory)
+const historyQueues = {};
+
 function updatePointsHistory(data, callback) {
   const key = getHistoryKey(data);
+  // Each update reads the history and writes it back, so updates to one
+  // account run one at a time; otherwise two close together could each miss
+  // the other's entry.
+  historyQueues[key] = (historyQueues[key] || Promise.resolve()).then(
+    () =>
+      new Promise((done) =>
+        appendHistory(key, data, (history) => {
+          done();
+          if (callback) callback(history);
+        }),
+      ),
+  );
+}
 
+function appendHistory(key, data, callback) {
   chrome.storage.sync.get([key], (result) => {
     const history = unpackHistory(result[key]);
 
@@ -182,7 +199,7 @@ function updatePointsHistory(data, callback) {
       const lastEntry = history[history.length - 1];
       const decoded = decodeHistoryEntry(lastEntry);
       if (decoded && decoded.points === data.points) {
-        if (callback) callback(history);
+        callback(history);
         return;
       }
     }
@@ -198,7 +215,7 @@ function updatePointsHistory(data, callback) {
 
     writeItems({ [key]: packHistory(history) }, () => {
       console.log(`[Points Nest] History updated for key ${key}. Length: ${history.length}`);
-      if (callback) callback(history);
+      callback(history);
     });
   });
 }
