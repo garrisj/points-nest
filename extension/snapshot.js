@@ -12,6 +12,9 @@
  * digit becomes 1, except a year from 2000 to 2099, so dates still read as
  * dates. Codes that mix letters and digits are masked whole. Names and
  * other words stay as they are.
+ *
+ * What a web component draws inside its open shadow root is copied in too,
+ * under a <pn-shadow> element, since a plain copy leaves it out.
  */
 
 const SNAPSHOT_DROP = "script, style, link, meta, noscript, iframe, object, embed, template, svg > *";
@@ -37,11 +40,31 @@ function maskDigits(text) {
 }
 
 /**
+ * Copies the open shadow roots under `original` into `copy`, its clone, each
+ * as a <pn-shadow> first child of its host. Nested roots are copied too.
+ */
+function copyShadowRoots(original, copy) {
+  const from = [original, ...original.querySelectorAll("*")];
+  const to = [copy, ...copy.querySelectorAll("*")];
+  from.forEach((el, i) => {
+    if (!el.shadowRoot) return;
+    const holder = copy.ownerDocument.createElement("pn-shadow");
+    [...el.shadowRoot.childNodes].forEach((child) => {
+      const clone = child.cloneNode(true);
+      if (child.nodeType === Node.ELEMENT_NODE) copyShadowRoots(child, clone);
+      holder.appendChild(clone);
+    });
+    to[i].prepend(holder);
+  });
+}
+
+/**
  * Returns the masked HTML of a document. Works on a copy; the page is not
  * changed.
  */
 function buildSnapshot(doc, url, takenAt) {
   const root = doc.documentElement.cloneNode(true);
+  copyShadowRoots(doc.documentElement, root);
   root.querySelectorAll(SNAPSHOT_DROP).forEach((el) => el.remove());
 
   const walker = doc.createTreeWalker(root, NodeFilter.SHOW_ALL);
