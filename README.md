@@ -15,7 +15,7 @@ This is a fork of [hzqtc/points-nest](https://github.com/hzqtc/points-nest). It 
 
 ## Privacy
 
-- All data lives in `chrome.storage.local`, on this machine, in this browser profile.
+- All data lives in `chrome.storage.sync`, as in the original. With browser sync on, it follows your browser account to your other computers (Chrome Sync in Chrome, Brave Sync in Brave). With sync off, it stays on this machine. Sync allows about 100 KB; past 90% the popup warns, and the oldest balance history is trimmed to make room.
 - The extension asks for the `storage` permission and for access to the supported sites only.
 - The one request it sends to a tracked site is for that site's icon, when the popup opens.
 - An export file holds your account numbers and balances. Keep it private.
@@ -66,6 +66,7 @@ extension/
   snapshot.js        Developer tool: saves a masked copy of a page
   background.js      Service worker: applies each read to storage
   storage.js         The only file that touches chrome.storage
+  layout.js          How the data sits in sync: one item per account, one per history
   model.js           Accounts and balance holdings
   holdings.js        Other holdings: credits, certificates, funds
   owners.js          Owners, pools, household views
@@ -99,7 +100,7 @@ Stored keys: `schemaVersion`, `accounts`, `holdings`, and one `events:<holdingId
 }
 ```
 
-`accounts`, `holdings` and `events` are flat lists for any outside reader. Each account carries its resolved `owner` and a `balanceGroup`: accounts that share a `balanceGroup` share one balance, so count it once. `raw` is storage as-is, and is the only part an import reads.
+`accounts`, `holdings` and `events` are flat lists for any outside reader. Each account carries its resolved `owner` and a `balanceGroup`: accounts that share a `balanceGroup` share one balance, so count it once. `raw` is the stored data in one plain shape, and is the only part an import reads.
 
 ## Adding a site
 

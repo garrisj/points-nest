@@ -262,9 +262,8 @@ function removeAccounts(accounts, callback) {
       .map((holding) => holding.holdingId);
     accountKeys.forEach((key) => delete state.accounts[key]);
     holdingIds.forEach((id) => delete state.holdings[id]);
-    saveState(state, () => {
-      store.remove(holdingIds.map(getEventsKey), callback);
-    });
+    // Saving drops each removed account's item and its history
+    saveState(state, callback);
   });
 }
 

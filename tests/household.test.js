@@ -1,7 +1,7 @@
 // Owners, pooling, removal, and the version 2 export round trip.
 const assert = require("assert");
 const { load } = require("./harness");
-const storage = load(["storage.js", "model.js", "holdings.js", "owners.js", "export.js"]);
+const storage = load(["layout.js", "storage.js", "model.js", "holdings.js", "owners.js", "export.js"]);
 
 const configs = [{ siteName: "Amex", pooled: true }, { siteName: "Chase" }, { siteName: "Hyatt" }];
 const state = { accounts: {}, holdings: {} };
@@ -50,7 +50,7 @@ saveState(state, () => {
     assert.strictEqual(programs.find((p) => p.provider === "Amex").points, 1250);
 
     // Export: resolved owners, null when unassigned, pool members share a group.
-    const file = buildExport(storage.data, "2026-01-04T00:00:00.000Z", configs);
+    const file = buildExport(fromItems(storage.data), "2026-01-04T00:00:00.000Z", configs);
     const acct = (key) => file.accounts.find((a) => a.accountKey === key);
     assert.deepStrictEqual([file.format, file.version], ["points-nest-export", 2]);
     assert.strictEqual(acct("amex_1001").balanceGroup, "amex_membership_rewards_jane_doe");
@@ -81,15 +81,15 @@ saveState(state, () => {
     assert.match(tampered((r) => (r.valuations = { Amex: "<b>" })).error, /point value/);
 
     // Removal takes the account, its holding and its history; restore brings them back.
-    storage.data["events:hyatt_h2:balance"] = [{ t: "1", p: "1" }];
-    const backup = JSON.parse(JSON.stringify(buildExport(storage.data, "x", configs)));
+    storage.data["h:hyatt_h2"] = "1:1";
+    const backup = JSON.parse(JSON.stringify(buildExport(fromItems(storage.data), "x", configs)));
+    assert.deepStrictEqual(backup.raw["events:hyatt_h2:balance"], [{ t: "1", p: "1" }]);
     backup.raw.injected = { anything: true };
     removeAccounts([{ accountKey: "hyatt_h2", holdingId: "hyatt_h2:balance" }], () => {
-      assert.ok(!storage.data.accounts.hyatt_h2 && !storage.data.holdings["hyatt_h2:balance"]);
-      assert.ok(!("events:hyatt_h2:balance" in storage.data));
+      assert.ok(!("a:hyatt_h2" in storage.data) && !("h:hyatt_h2" in storage.data));
       restoreExport(backup.raw, () => {
         delete backup.raw.injected;
-        assert.deepStrictEqual(storage.data, backup.raw);
+        assert.deepStrictEqual(fromItems(storage.data), backup.raw);
         console.log("ok household");
       });
     });

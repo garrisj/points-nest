@@ -3,12 +3,12 @@
  * Chrome Extension background service worker.
  */
 
-importScripts("storage.js", "model.js", "holdings.js", "owners.js", "valuations.js", "expiry.js", "stale.js");
+importScripts("layout.js", "storage.js", "model.js", "holdings.js", "owners.js", "valuations.js", "expiry.js", "stale.js");
 
 // Captures run one at a time. Each one reads storage fresh, so it does not
 // write back a stale copy over a change the popup made earlier, such as an
-// owner.
-let captureQueue = Promise.resolve();
+// owner. The first in line is the one-time move from local storage.
+let captureQueue = new Promise((resolve) => moveFromLocal(resolve));
 
 function enqueueCapture(capture) {
   captureQueue = captureQueue.then(() => new Promise((resolve) => processCapture(capture, resolve)));
@@ -122,9 +122,9 @@ function updateBadge() {
 
 // Recount when what it depends on changes: captures, removals, imports, settings
 onStoreChanged((changes) => {
-  if (changes.accounts || changes.holdings || changes[EXPIRY_WINDOW_KEY] || changes[STALE_AFTER_KEY]) updateBadge();
+  if (isStateChange(changes) || changes[EXPIRY_WINDOW_KEY] || changes[STALE_AFTER_KEY]) updateBadge();
 });
-updateBadge();
+captureQueue.then(updateBadge);
 
 function setIconState(state) {
   const details = {
@@ -162,7 +162,7 @@ function processCapture(capture, done) {
     saveState(state, () => {
       console.log("[Points Nest] Capture saved:", result.accountKey);
       if (!result.balanceChanged) return done();
-      updatePointsHistory(getEventsKey(result.holdingId), capture, done);
+      updatePointsHistory(getHistoryKey(result.accountKey), capture, done);
     });
   });
 }

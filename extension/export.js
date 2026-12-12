@@ -1,8 +1,9 @@
 /**
  * export.js
  * Backup of all tracked data as one JSON file, and restore from it.
- * The file is the contract with any outside reader. Relies on storage.js,
- * model.js and owners.js.
+ * The file is the contract with any outside reader. It keeps the version 2
+ * shape, whatever the layout in storage (layout.js). Relies on storage.js,
+ * layout.js, model.js and owners.js.
  */
 
 const EXPORT_VERSION = 2;
@@ -19,7 +20,8 @@ const isRestoreKey = (key) => RESTORE_KEYS.includes(key) || key.startsWith("even
  *   unassigned), its `balanceGroup` and whether it is `hidden`.
  * - `holdings`: one record per holding, linked by `accountKey`.
  * - `events`: every recorded balance change, linked by `holdingId`.
- * - `raw`: storage as-is, the only part a restore reads.
+ * - `raw`: the stored data in the version 2 shape, the only part a restore
+ *   reads.
  *
  * `balanceGroup` is the pool ID from owners.js, worked out from the current
  * owners: accounts that share it share one balance, so a reader must count
@@ -67,7 +69,8 @@ function buildExport(data, exportedAt, configs, valuations) {
  */
 async function downloadExport(configs) {
   const valuations = await loadValuations();
-  store.get(null, (data) => {
+  store.get(null, (items) => {
+    const data = fromItems(items);
     const now = new Date();
     const json = JSON.stringify(buildExport(data, now.toISOString(), configs, valuations), null, 2);
     const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
@@ -159,9 +162,7 @@ function validateExport(file) {
  */
 function restoreExport(raw, callback) {
   const kept = Object.fromEntries(Object.entries(raw).filter(([key]) => isRestoreKey(key)));
-  store.clear(() => {
-    store.set(kept, callback);
-  });
+  store.clear(() => writeItems(toItems(kept), [], callback));
 }
 
 // Export for Node.js / testing environments

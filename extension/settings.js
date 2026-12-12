@@ -323,7 +323,14 @@ function accountRow(account) {
 
 function renderDataSummary(rows) {
   getStorageBytes((bytes) => {
+    const share = bytes / STORAGE_QUOTA;
     document.getElementById("data-summary").textContent =
-      `${rows.length} accounts stored, using ${Math.ceil(bytes / 1024)} KB.`;
+      `${rows.length} accounts stored, using ${Math.ceil(bytes / 1024)} KB of ${STORAGE_QUOTA / 1024} KB ` +
+      `(${Math.round(share * 100)}%).`;
+    const warning = document.getElementById("storage-warning");
+    warning.hidden = share < WARN_AT;
+    warning.textContent =
+      "Storage is nearly full. The oldest balance history is trimmed evenly across accounts to make room. " +
+      "Account details and balances are kept.";
   });
 }

@@ -885,6 +885,11 @@ button.modal-holding-row:hover {
   color: var(--urgent-text);
 }
 
+.storage-warning {
+  font-size: var(--font-size-sm);
+  color: var(--urgent-text);
+}
+
 .alert-row {
   display: grid;
   grid-template-columns: auto 1fr auto;

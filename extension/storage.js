@@ -3,19 +3,52 @@
  * The storage interface for Points Nest, plus the balance history helpers.
  * Shared between background service worker and popup dashboard.
  *
- * Every other file reads and writes through `store` (get, set, remove,
- * clear) and listens through `onStoreChanged`. No other file touches
- * chrome.storage, so the engine behind this file can change.
+ * Every other file reads through `store` and writes through `writeItems`,
+ * and listens through `onStoreChanged`. No other file touches
+ * chrome.storage, so the engine behind this file can change. How the data
+ * sits in storage is in layout.js.
  */
 
 const MAX_HISTORY_ENTRIES = 100;
 
 /**
  * Storage area for all extension data: "sync" follows the browser account
- * across devices, "local" stays on this machine.
+ * across devices, as upstream's does. Sync allows about 100 KB in all.
  */
-const STORAGE_AREA = "local";
+const STORAGE_AREA = "sync";
 const store = chrome.storage[STORAGE_AREA];
+const STORAGE_QUOTA = store.QUOTA_BYTES || 102400;
+// Past TRIM_AT of the limit, history is trimmed back to WARN_AT, where the
+// popup and settings page start to warn.
+const WARN_AT = 0.9;
+const TRIM_AT = 0.95;
+
+/**
+ * Writes `set` and removes the keys in `remove`. When the result would pass
+ * TRIM_AT of the limit, the oldest history is trimmed first (layout.js).
+ * Calls back with the error, if the browser refused the write.
+ */
+function writeItems(set, remove, callback) {
+  store.get(null, (current) => {
+    const after = { ...current, ...set };
+    remove.forEach((key) => delete after[key]);
+    const toWrite = { ...set };
+    const toRemove = [...remove];
+    if (totalBytes(after) > STORAGE_QUOTA * TRIM_AT) {
+      const trimmed = trimHistories(after, STORAGE_QUOTA * WARN_AT);
+      Object.entries(trimmed).forEach(([key, value]) => (value ? (toWrite[key] = value) : toRemove.push(key)));
+      console.warn(`[Points Nest] Storage nearly full: trimmed history on ${Object.keys(trimmed).length} accounts.`);
+    }
+    const finish = () => {
+      const error = chrome.runtime.lastError;
+      if (error) console.error("[Points Nest] Save failed:", error.message);
+      if (callback) callback(error);
+    };
+    const write = () => (Object.keys(toWrite).length ? store.set(toWrite, finish) : finish());
+    if (toRemove.length) store.remove(toRemove, write);
+    else write();
+  });
+}
 
 /**
  * Calls the listener with the changes whenever stored data changes.
@@ -27,8 +60,27 @@ function onStoreChanged(listener) {
 }
 
 /**
- * Encodes timestamp and points into a Base-36 compressed entry.
+ * One-time move from local storage, where the fork kept everything before
+ * it moved to sync. Runs when local holds accounts and sync holds none. The
+ * local copy is left as it is, as a fallback for one release.
  */
+function moveFromLocal(callback) {
+  chrome.storage.local.get(null, (local) => {
+    if (!local.accounts || !Object.keys(local.accounts).length) return callback();
+    store.get(null, (synced) => {
+      if (Object.keys(synced).some((key) => key.startsWith(ACCOUNT_PREFIX))) return callback();
+      writeItems(toItems(local), [], (error) => {
+        if (error) return callback();
+        store.get(null, (after) => {
+          const moved = Object.keys(fromItems(after).accounts).length;
+          console.log(`[Points Nest] Moved ${moved} of ${Object.keys(local.accounts).length} accounts from local to sync storage.`);
+          callback();
+        });
+      });
+    });
+  });
+}
+
 /**
  * Calls back with the bytes the extension's storage uses.
  */
@@ -36,6 +88,17 @@ function getStorageBytes(callback) {
   store.getBytesInUse(null, callback);
 }
 
+/**
+ * Calls back with the share of the storage limit in use (0 to 1) when it
+ * has reached WARN_AT, else with null.
+ */
+function getStorageWarning(callback) {
+  getStorageBytes((bytes) => callback(bytes >= STORAGE_QUOTA * WARN_AT ? bytes / STORAGE_QUOTA : null));
+}
+
+/**
+ * Encodes timestamp and points into a Base-36 compressed entry.
+ */
 function encodeHistoryEntry(timestamp, points) {
   const epochSec = Math.floor(new Date(timestamp).getTime() / 1000);
   return {
@@ -74,7 +137,7 @@ function decodeHistoryEntry(entry) {
  * Parses and sorts an array of raw storage history entries ascending by timestamp.
  */
 function parseHistoryEntries(rawHistory) {
-  if (!Array.isArray(rawHistory)) return [];
+  rawHistory = unpackHistory(rawHistory);
 
   const points = [];
   rawHistory.forEach((entry) => {
@@ -132,7 +195,7 @@ function getAccountHistory(key, account, callback) {
  */
 function updatePointsHistory(key, data, callback) {
   store.get([key], (result) => {
-    const history = result[key] || [];
+    const history = unpackHistory(result[key]);
 
     // Avoid duplicate entry if latest recorded entry already has the same balance
     if (history.length > 0) {
@@ -153,7 +216,7 @@ function updatePointsHistory(key, data, callback) {
       history.shift();
     }
 
-    store.set({ [key]: history }, () => {
+    writeItems({ [key]: packHistory(history) }, [], () => {
       console.log(`[Points Nest] History updated for key ${key}. Length: ${history.length}`);
       if (callback) callback(history);
     });
@@ -172,6 +235,11 @@ if (typeof module !== "undefined" && module.exports) {
     updatePointsHistory,
     MAX_HISTORY_ENTRIES,
     STORAGE_AREA,
+    STORAGE_QUOTA,
+    WARN_AT,
+    writeItems,
+    moveFromLocal,
     getStorageBytes,
+    getStorageWarning,
   };
 }

@@ -75,6 +75,15 @@ body.settings-page {
   margin-bottom: 0;
 }
 
+.settings-warning {
+  margin-top: var(--spacing-sm);
+  color: var(--danger-text);
+}
+
+.settings-warning[hidden] {
+  display: none;
+}
+
 .settings-row-spaced {
   margin-top: var(--spacing-md);
 }

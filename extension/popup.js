@@ -56,7 +56,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (activeModalAccount) {
         openHistoryModal(activeModalAccount, programValuations, scraperConfigs);
       }
-    } else if (changes.accounts || changes.holdings || changes.valuations) {
+    } else if (isStateChange(changes) || changes.valuations) {
       // Re-render, then refresh the open history window from the new rows
       renderData((rows) => {
         // A program window is left as it is; it is rebuilt when next opened
@@ -119,6 +119,7 @@ async function renderData(afterRender) {
     renderExpiring(state);
     const accounts = poolAccounts(toRows(state), configs);
     renderStale(accounts);
+    renderStorageWarning();
     // Runs once this render pass ends, on every path out of it
     if (afterRender) setTimeout(() => afterRender(accounts), 0);
     const overallTotal = accounts.reduce((sum, account) => sum + account.points, 0);
@@ -480,6 +481,20 @@ function renderExpiring(state) {
  * person whose balances have gone unread past the threshold, stalest first.
  * Hidden when none.
  */
+/**
+ * One line when sync storage passes 90% of its limit, where the oldest
+ * history starts to be trimmed.
+ */
+function renderStorageWarning() {
+  const section = document.getElementById("storage-warning");
+  getStorageWarning((share) => {
+    section.hidden = share === null;
+    if (share !== null) {
+      section.textContent = `Storage is ${Math.round(share * 100)}% full. The oldest balance history is trimmed to make room.`;
+    }
+  });
+}
+
 function renderStale(rows) {
   const section = document.getElementById("stale");
   const groups = getStaleGroups(rows, staleAfterDays, Date.now());
@@ -819,7 +834,7 @@ function openHistoryModal(account, valuations, configs) {
   }
 
   // Fetch points history using storage.js and render using chart.js
-  getAccountHistory(getEventsKey(account.holdingId), account, (historyPoints) => {
+  getAccountHistory(getHistoryKey(account.accountKey), account, (historyPoints) => {
     renderHistoryChart(historyPoints, account, valuations, currentDisplayMode);
   });
 }

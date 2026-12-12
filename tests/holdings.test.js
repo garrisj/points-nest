@@ -1,7 +1,7 @@
 // Listed holdings: reading rows, storing them, marking them gone.
 const assert = require("assert");
 const { load } = require("./harness");
-load(["storage.js", "model.js", "holdings.js", "fields.js"]);
+load(["layout.js", "storage.js", "model.js", "holdings.js", "fields.js"]);
 const warn = console.warn;
 console.warn = () => {};
 

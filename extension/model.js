@@ -6,9 +6,11 @@
  * an account. Every account has one balance holding. The other holding types
  * (certificate, credit, funds, status) sit beside it and live in holdings.js.
  *
- * Stored keys: `schemaVersion`, `accounts` (by account key), `holdings` (by
- * holding ID), and one `events:<holdingId>` history list per holding.
- * Relies on `store` from storage.js, and on holdings.js.
+ * In memory a state is `{ accounts, holdings }`: accounts by account key,
+ * holdings by holding ID. In storage each account is one item, with its
+ * history in another (layout.js). The backup file keeps the version 2 shape,
+ * with one `events:<holdingId>` history list per balance.
+ * Relies on storage.js, layout.js and holdings.js.
  */
 
 const SCHEMA_VERSION = 2;
@@ -179,19 +181,28 @@ function toRows(state) {
  * Reads the accounts and holdings from storage.
  */
 function loadState(callback) {
-  store.get(["accounts", "holdings"], (result) => {
-    callback({ accounts: result.accounts || {}, holdings: result.holdings || {} });
+  store.get(null, (items) => {
+    const { accounts, holdings } = fromItems(items);
+    callback({ accounts, holdings });
   });
 }
 
 /**
- * Writes the accounts and holdings to storage.
+ * Writes the accounts and holdings to storage. Only accounts that changed
+ * are written; a removed account loses its item and its history.
  */
 function saveState(state, callback) {
-  store.set(
-    { schemaVersion: SCHEMA_VERSION, accounts: state.accounts, holdings: state.holdings },
-    callback,
-  );
+  store.get(null, (current) => {
+    const next = accountItems(state);
+    const set = {};
+    Object.entries(next).forEach(([key, value]) => {
+      if (JSON.stringify(current[key]) !== JSON.stringify(value)) set[key] = value;
+    });
+    if (current.schemaVersion !== SCHEMA_VERSION) set.schemaVersion = SCHEMA_VERSION;
+    const removed = Object.keys(current).filter((key) => key.startsWith(ACCOUNT_PREFIX) && !(key in next));
+    const remove = removed.flatMap((key) => [key, getHistoryKey(key.slice(ACCOUNT_PREFIX.length))]);
+    writeItems(set, remove, callback);
+  });
 }
 
 // Export for Node.js / testing environments
