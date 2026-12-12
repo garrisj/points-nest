@@ -19,19 +19,27 @@ const TRIM_TO = 0.9;
 
 /**
  * Returns a consistent storage key for an account.
- * Format: {provider}_{accountId} in lowercase alphanumeric. The program name is
- * left out: for airlines and hotels it is the status tier, which can change.
+ * Format: {provider}_{accountId} in lowercase alphanumeric. For airlines and
+ * hotels the program name is the status tier, which can change, so it is left
+ * out. For banks it is the rewards currency, which does not change and tells
+ * apart two cards that share the same last digits, so it stays in:
+ * {provider}_{programName}_{accountId}.
  */
 function getAccountKey(accountData) {
   if (!accountData) return "";
-  return `${accountData.provider}_${accountData.accountId}`
+  const parts =
+    accountData.category === "Bank"
+      ? [accountData.provider, accountData.programName, accountData.accountId]
+      : [accountData.provider, accountData.accountId];
+  return parts
+    .join("_")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "_");
 }
 
 /**
- * Returns the key earlier versions used, which included the program name (the
- * status tier for airlines and hotels), so a tier change started a new account.
+ * Returns the key earlier versions used, which included the program name for
+ * every account, so an airline or hotel tier change started a new account.
  */
 function getOldAccountKey(accountData) {
   return `${accountData.provider}_${accountData.programName}_${accountData.accountId}`
