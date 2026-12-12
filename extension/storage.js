@@ -19,10 +19,21 @@ const TRIM_TO = 0.9;
 
 /**
  * Returns a consistent storage key for an account.
- * Format: {provider}_{programName}_{accountId} in lowercase alphanumeric.
+ * Format: {provider}_{accountId} in lowercase alphanumeric. The program name is
+ * left out: for airlines and hotels it is the status tier, which can change.
  */
 function getAccountKey(accountData) {
   if (!accountData) return "";
+  return `${accountData.provider}_${accountData.accountId}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "_");
+}
+
+/**
+ * Returns the key earlier versions used, which included the program name (the
+ * status tier for airlines and hotels), so a tier change started a new account.
+ */
+function getOldAccountKey(accountData) {
   return `${accountData.provider}_${accountData.programName}_${accountData.accountId}`
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "_");
@@ -269,29 +280,36 @@ function trimHistories(needed, callback) {
 
 /**
  * Moves data saved by earlier versions, which kept every account in one
- * "latestBalances" item and each history under its bare account key. Safe
- * to run on every start: it does nothing once the old items are gone, and a
- * move cut short finishes on the next start.
+ * "latestBalances" item and each history under its account key, a key that
+ * included the program name. Safe to run on every start: it does nothing once
+ * the old items are gone, and a move cut short finishes on the next start.
  */
 function moveOldStorage(callback) {
   chrome.storage.sync.get(null, (items) => {
     const old = items.latestBalances || {};
+    const stored = Object.keys(items)
+      .filter((key) => key.startsWith(ACCOUNT_PREFIX))
+      .map((key) => items[key]);
 
-    // An old record replaces a stored one only if newer, in case another
-    // computer on an earlier version wrote it after a previous move.
+    // Old keys map to new ones. Two old keys can map to one, when an account
+    // changed tier; its records and histories then merge.
+    const newKeys = {};
+    [...Object.values(old), ...stored].forEach((account) => {
+      newKeys[getOldAccountKey(account)] = getAccountKey(account);
+    });
+
+    // A record replaces a stored one only if newer, in case another computer
+    // on an earlier version wrote it after a previous move.
     const accounts = {};
-    Object.entries(old).forEach(([key, account]) => {
-      const current = items[ACCOUNT_PREFIX + key];
+    Object.values(old).forEach((account) => {
+      const key = ACCOUNT_PREFIX + getAccountKey(account);
+      const current = accounts[key] || items[key];
       if (!current || new Date(account.lastUpdated) > new Date(current.lastUpdated)) {
-        accounts[ACCOUNT_PREFIX + key] = account;
+        accounts[key] = account;
       }
     });
 
-    const accountKeys = new Set(Object.keys(old));
-    Object.keys(items).forEach((key) => {
-      if (key.startsWith(ACCOUNT_PREFIX)) accountKeys.add(key.slice(ACCOUNT_PREFIX.length));
-    });
-    const oldHistoryKeys = [...accountKeys].filter((key) => Array.isArray(items[key]));
+    const oldHistoryKeys = Object.keys(newKeys).filter((key) => Array.isArray(items[key]));
     if (!items.latestBalances && oldHistoryKeys.length === 0) {
       callback();
       return;
@@ -303,6 +321,7 @@ function moveOldStorage(callback) {
     for (let i = 0; i < oldHistoryKeys.length; i += 10) {
       batches.push(oldHistoryKeys.slice(i, i + 10));
     }
+    const histories = {};
     const moveHistories = () => {
       const batch = batches.shift();
       if (!batch) {
@@ -313,13 +332,14 @@ function moveOldStorage(callback) {
         return;
       }
       const packed = {};
-      batch.forEach((key) => {
+      batch.forEach((oldKey) => {
+        const key = HISTORY_PREFIX + newKeys[oldKey];
         const entries = parseHistoryEntries([
-          ...unpackHistory(items[HISTORY_PREFIX + key]),
-          ...items[key],
+          ...unpackHistory(key in histories ? histories[key] : items[key]),
+          ...items[oldKey],
         ]);
         const unique = [...new Map(entries.map((entry) => [entry.timestamp, entry])).values()];
-        packed[HISTORY_PREFIX + key] = packHistory(
+        histories[key] = packed[key] = packHistory(
           unique.slice(-MAX_HISTORY_ENTRIES).map((e) => encodeHistoryEntry(e.timestamp, e.points)),
         );
       });
@@ -346,6 +366,7 @@ if (typeof module !== "undefined" && module.exports) {
     ACCOUNT_PREFIX,
     HISTORY_PREFIX,
     getAccountKey,
+    getOldAccountKey,
     getHistoryKey,
     encodeHistoryEntry,
     decodeHistoryEntry,
