@@ -159,7 +159,7 @@ function processCapture(capture, done) {
     const result = applyCapture(state, capture, Date.now());
     if (!result.write) return done();
     if (result.balanceChanged) setIconState("update");
-    saveState(state, () => {
+    saveState(state, [result.accountKey], () => {
       console.log("[Points Nest] Capture saved:", result.accountKey);
       if (!result.balanceChanged) return done();
       updatePointsHistory(getHistoryKey(result.accountKey), capture, done);

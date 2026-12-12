@@ -32,7 +32,7 @@ partner.accounts.chase_5678.hidden = false;
 assert.strictEqual(toRows(withoutHidden(partner, partnerConfigs)).length, 7);
 assert.strictEqual(isHidden({ ...state.accounts.chase_1234, hidden: true }, configs), true);
 
-saveState(state, () => {
+saveState(state, Object.keys(state.accounts), () => {
   const amex = (id) => ({ accountKey: `amex_${id}` });
   setOwner([amex(1001), amex(1002)], "Jane Doe", () => setOwner([amex(1003)], "Sam Doe", () => loadState((owned) => {
     // Same owner pools into one row with the newest balance; another owner stays apart.
@@ -100,7 +100,18 @@ saveState(state, () => {
         restoreExport(big, (error) => {
           assert.match(error, /hyatt_h2 needs \d+ KB/);
           assert.strictEqual(JSON.stringify(storage.data), before);
-          console.log("ok household");
+
+          // Saving an old view of one account leaves an account stored since then alone.
+          loadState((stale) => {
+            storage.data["a:marriott_m9"] = { provider: "Marriott", accountId: "M9" };
+            storage.data["h:marriott_m9"] = "1:1";
+            stale.accounts.hyatt_h2.owner = "Sam Doe";
+            saveState(stale, ["hyatt_h2"], () => {
+              assert.ok("a:marriott_m9" in storage.data && "h:marriott_m9" in storage.data);
+              assert.strictEqual(fromItems(storage.data).accounts.hyatt_h2.owner, "Sam Doe");
+              console.log("ok household");
+            });
+          });
         });
       });
     });

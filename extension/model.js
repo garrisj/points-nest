@@ -147,7 +147,7 @@ function applyCapture(state, capture, now) {
     Object.assign(holding, fields, { label: currency, lastSeenAt: seenAt });
   }
 
-  pruneGone(state, now);
+  pruneGone(state, accountKey, now);
   return result;
 }
 
@@ -188,19 +188,22 @@ function loadState(callback) {
 }
 
 /**
- * Writes the accounts and holdings to storage. Only accounts that changed
- * are written; a removed account loses its item and its history.
+ * Writes the named accounts to storage, with their holdings. An account
+ * named but no longer in the state is removed with its history. Accounts not
+ * named are left as stored, so a change made elsewhere meanwhile, such as a
+ * capture, is neither undone nor deleted.
  */
-function saveState(state, callback) {
+function saveState(state, accountKeys, callback) {
   store.get(null, (current) => {
     const next = accountItems(state);
     const set = {};
-    Object.entries(next).forEach(([key, value]) => {
-      if (JSON.stringify(current[key]) !== JSON.stringify(value)) set[key] = value;
+    const remove = [];
+    accountKeys.forEach((accountKey) => {
+      const key = ACCOUNT_PREFIX + accountKey;
+      if (!(key in next)) remove.push(key, getHistoryKey(accountKey));
+      else if (JSON.stringify(current[key]) !== JSON.stringify(next[key])) set[key] = next[key];
     });
     if (current.schemaVersion !== SCHEMA_VERSION) set.schemaVersion = SCHEMA_VERSION;
-    const removed = Object.keys(current).filter((key) => key.startsWith(ACCOUNT_PREFIX) && !(key in next));
-    const remove = removed.flatMap((key) => [key, getHistoryKey(key.slice(ACCOUNT_PREFIX.length))]);
     writeItems(set, remove, callback);
   });
 }

@@ -71,7 +71,7 @@ assert.deepStrictEqual([air.programName, air.points, air.change, air.lastUpdated
 assert.strictEqual(rows.find((row) => row.accountKey === "chase_1234").programName, "Ultimate Rewards");
 
 // State saves and loads through the storage interface.
-saveState(state, () => loadState((loaded) => {
+saveState(state, Object.keys(state.accounts), () => loadState((loaded) => {
   assert.deepStrictEqual(loaded, state);
   console.log("ok model");
 }));

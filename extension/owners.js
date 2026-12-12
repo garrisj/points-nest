@@ -157,6 +157,13 @@ function listPeople(rows) {
 }
 
 /**
+ * The storage keys of the given accounts, for saveState.
+ */
+function keysOf(accounts) {
+  return [...new Set(accounts.map((account) => account.accountKey))];
+}
+
+/**
  * Sets the owner of the given accounts. An empty name clears it.
  */
 function setOwner(accounts, name, callback) {
@@ -166,7 +173,7 @@ function setOwner(accounts, name, callback) {
         state.accounts[account.accountKey].owner = name || null;
       }
     });
-    saveState(state, callback);
+    saveState(state, keysOf(accounts), callback);
   });
 }
 
@@ -194,7 +201,7 @@ function setKind(accounts, kind, callback) {
     accounts.forEach((account) => {
       if (state.accounts[account.accountKey]) state.accounts[account.accountKey].kind = kind || null;
     });
-    saveState(state, callback);
+    saveState(state, keysOf(accounts), callback);
   });
 }
 
@@ -231,7 +238,7 @@ function setHidden(accounts, hidden, callback) {
       const stored = state.accounts[account.accountKey];
       if (stored) stored.hidden = hidden;
     });
-    saveState(state, callback);
+    saveState(state, keysOf(accounts), callback);
   });
 }
 
@@ -243,7 +250,7 @@ function setStaleIgnored(accounts, ignored, callback) {
       if (ignored) stored.staleIgnored = true;
       else delete stored.staleIgnored;
     });
-    saveState(state, callback);
+    saveState(state, keysOf(accounts), callback);
   });
 }
 
@@ -256,7 +263,7 @@ function removeAccounts(accounts, callback) {
     accountKeys.forEach((key) => delete state.accounts[key]);
     holdingIds.forEach((id) => delete state.holdings[id]);
     // Saving drops each removed account's item and its history
-    saveState(state, callback);
+    saveState(state, [...accountKeys], callback);
   });
 }
 

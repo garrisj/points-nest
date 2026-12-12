@@ -104,10 +104,11 @@ function applyLists(state, accountKey, lists, seenAt) {
 }
 
 /**
- * Drops holdings that have been gone longer than GONE_KEEP_MS.
+ * Drops an account's holdings that have been gone longer than GONE_KEEP_MS.
  */
-function pruneGone(state, now) {
+function pruneGone(state, accountKey, now) {
   Object.values(state.holdings).forEach((holding) => {
+    if (holding.accountKey !== accountKey) return;
     if (holding.state === "gone" && now - new Date(holding.goneAt).getTime() > GONE_KEEP_MS) {
       delete state.holdings[holding.holdingId];
     }
