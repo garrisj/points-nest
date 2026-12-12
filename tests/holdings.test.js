@@ -97,6 +97,13 @@ assert.deepStrictEqual(listsOf("Southwest Rapid Rewards", []), { funds: [] });
 assert.ok(!("expiresOn" in listsOf("Southwest Rapid Rewards", [credit("139.40 Dollars", "ABC123", null)]).funds[0]));
 assert.deepStrictEqual(listsOf("Southwest Rapid Rewards", [credit("76,869 Points", "ABC123", "Expiration: None")]), {});
 
+// United: one TravelBank entry with its total, soonest expiry and the part expiring then.
+const tbTotal = '[class*="TravelBankComponent__travelBankPoints"]';
+const tbExpiry = '[class*="TravelBankComponent__travelBankExpiryInfo"]';
+assert.deepStrictEqual(listsOf("United MileagePlus", [{ h3: "TRAVELBANK", [tbTotal]: "$475.00", [tbExpiry]: "$25.00 expire 01/11/2027" }]).funds, [
+  { label: "TravelBank", amount: 475, unit: undefined, expiresOn: "2027-01-11", expiringAmount: 25, id: "TRAVELBANK" },
+]);
+
 // IHG: the free nights page gives one row per stay window; the stay end date is the expiry.
 const ihgRow = (stay, end) => [{ '[data-testid^="stayBetweenLabelSID"]': stay, '[data-testid^="stayEndDateSID"]': end }];
 assert.deepStrictEqual(listsOf("IHG One", ihgRow("Stay 2 between", "11/11/2027")).certificate, [{ label: "Free Nights", amount: 2, unit: undefined, expiresOn: "2027-11-11" }]);

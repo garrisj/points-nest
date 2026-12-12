@@ -274,7 +274,19 @@
         "pattern": " Badge",
         "replace": ""
       }
-    }
+    },
+    "lists": [
+      {
+        "type": "funds",
+        "row": "[class*=\"AccountSummaryDetails-TravelBank-TravelBankComponent__travelBankContainer\"]",
+        "label": "TravelBank",
+        "id": { "selector": "h3", "parse": "text" },
+        "amount": { "selector": "[class*=\"TravelBankComponent__travelBankPoints\"]", "parse": "money" },
+        "expiresOn": { "selector": "[class*=\"TravelBankComponent__travelBankExpiryInfo\"]", "pattern": "expire\\s+(\\S+)", "parse": "date" },
+        "expiringAmount": { "selector": "[class*=\"TravelBankComponent__travelBankExpiryInfo\"]", "pattern": "^\\s*(\\S+)\\s+expire", "parse": "money" },
+        "skipZero": true
+      }
+    ]
   },
   {
     "siteName": "American AAdvantage",

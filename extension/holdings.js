@@ -53,6 +53,8 @@ function applyLists(state, accountKey, lists, seenAt) {
         total: item.total == null ? null : item.total,
         // Left out by the capture means not shown this time: keep the stored date
         expiresOn: item.expiresOn === undefined ? (old ? old.expiresOn : null) : item.expiresOn,
+        // The part that expires on that date, where the page says (null: all of it)
+        expiringAmount: item.expiringAmount == null ? null : item.expiringAmount,
       };
       const same = old && old.state === "active" && Object.keys(next).every((key) => old[key] === next[key]);
       if (same) {

@@ -125,7 +125,7 @@ function readLists(listRules, getRows, getText) {
         unit: list.unit,
       };
       let complete = true;
-      ["expiresOn", "total", "id"].forEach((name) => {
+      ["expiresOn", "expiringAmount", "total", "id"].forEach((name) => {
         const rule = list[name];
         if (!rule) return;
         // An expiry element that is not on the page, as in a collapsed row,
@@ -133,8 +133,8 @@ function readLists(listRules, getRows, getText) {
         // ("None") reads as null.
         if (name === "expiresOn" && !getText(rule.selector, row)) return;
         item[name] = read(row, rule);
-        // A declared ID or total must read
-        if (name !== "expiresOn" && item[name] == null) complete = false;
+        // A declared ID or total must read; an expiring amount may be absent
+        if (["total", "id"].includes(name) && item[name] == null) complete = false;
       });
       return complete && item.label && item.amount != null ? item : null;
     });

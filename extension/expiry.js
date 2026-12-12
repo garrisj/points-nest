@@ -37,7 +37,8 @@ function getExpiring(state, windowDays, now) {
     items.push({
       account,
       holding,
-      amount: isBalance && holding.expiringAmount != null ? holding.expiringAmount : holding.amount,
+      // The part that expires, where the page says, else all of it
+      amount: holding.expiringAmount != null ? holding.expiringAmount : holding.amount,
       unit: holding.unit,
       label: isBalance ? "points" : holding.label,
       expiresOn: holding.expiresOn,
