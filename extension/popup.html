@@ -57,7 +57,7 @@
         </div>
         <div class="pts-updated">
           <span class="status-dot"></span>
-          <span data-text="updated"></span>
+          <span class="updated-text" data-text="updated"></span>
         </div>
       </div>
     </div>
@@ -83,6 +83,10 @@
           <div class="modal-balance-row">
             <span id="modal-current-points" class="modal-pts-amount"></span>
             <span id="modal-pts-change" class="modal-pts-change"></span>
+          </div>
+          <div class="modal-balance-meta">
+            <span id="modal-updated"></span>
+            <span id="modal-expiry"></span>
           </div>
         </div>
         <div class="modal-portal-wrapper">
@@ -133,6 +137,7 @@
   </div>
 
   <script src="storage.js"></script>
+  <script src="expiry.js"></script>
   <script src="chart.js"></script>
   <script src="popup.js"></script>
 </body>

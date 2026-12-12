@@ -715,3 +715,33 @@ body.two-column {
 .stat-value.change-down {
   color: var(--color-down);
 }
+
+/* Points expiry on a card (expiry.js), in place of the updated time: amber inside the window, red when urgent */
+:root {
+  --soon-text: #b45309;
+  --urgent-text: #b91c1c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --soon-text: #fbbf24;
+    --urgent-text: #f87171;
+  }
+}
+
+.updated-text.expiry-soon,
+#modal-expiry.expiry-soon {
+  color: var(--soon-text);
+}
+
+.updated-text.expiry-urgent,
+#modal-expiry.expiry-urgent {
+  color: var(--urgent-text);
+}
+
+/* Under the balance in the history window: when it was read, and when it expires */
+.modal-balance-meta {
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
