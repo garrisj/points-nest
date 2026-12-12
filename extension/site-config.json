@@ -166,6 +166,13 @@
         "replace": "$1"
       }
     },
+    "fields": {
+      "balance.expiresOn": {
+        "selector": "[data-testid=\"account-WalletWidget\"] .points_wrapper .points-subheader",
+        "pattern": "Expires\\s+(.+)",
+        "parse": "date"
+      }
+    },
     "lists": [
       {
         "type": "certificate",
