@@ -116,8 +116,8 @@ function getProgramKey(row) {
 
 /**
  * Combines rows of the same program into one household row. A program held
- * by one row passes through unchanged. A combined row sums the points, lists
- * each owner's share in `parts`, and takes the oldest update time, since a
+ * by one row passes through unchanged. A combined row sums the points, keeps
+ * the rows it combines in `rows`, and takes the oldest update time, since a
  * total is only as fresh as its stalest part.
  */
 function combineByProgram(rows) {
@@ -130,10 +130,6 @@ function combineByProgram(rows) {
   return Object.values(byProgram).map((group) => {
     if (group.length === 1) return group[0];
 
-    const shares = {};
-    group.forEach((row) => {
-      shares[row.owner] = (shares[row.owner] || 0) + row.points;
-    });
     const oldest = group.reduce((a, b) =>
       new Date(a.lastUpdated) <= new Date(b.lastUpdated) ? a : b,
     );
@@ -142,9 +138,6 @@ function combineByProgram(rows) {
       ...first,
       combined: true,
       title: first.category === "Bank" ? `${first.provider} ${first.currency}` : first.provider,
-      parts: Object.entries(shares)
-        .map(([owner, points]) => ({ owner, points }))
-        .sort((a, b) => b.points - a.points),
       points: group.reduce((sum, row) => sum + row.points, 0),
       lastUpdated: oldest.lastUpdated,
       lastChanged: null,

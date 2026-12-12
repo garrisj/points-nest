@@ -233,11 +233,23 @@ function formatDate(isoDate) {
 }
 
 /**
+ * The account in a combined program row whose points expire first, if any.
+ */
+function soonestExpiring(account) {
+  return account.rows.filter((row) => row.expiresOn).sort((a, b) => a.expiresOn.localeCompare(b.expiresOn))[0];
+}
+
+/**
  * Returns a short expiry note for a card, such as "5,000 expire May 1, 2027",
- * or an empty string when the row has no expiry date.
+ * or an empty string when the row has no expiry date. A combined program row
+ * shows the account that expires first.
  */
 function formatExpiry(account) {
-  if (account.combined || !account.expiresOn) return "";
+  if (account.combined) {
+    const soonest = soonestExpiring(account);
+    return soonest ? formatExpiry(soonest) : "";
+  }
+  if (!account.expiresOn) return "";
   const date = formatDate(account.expiresOn);
   const partial = account.expiringAmount != null && account.expiringAmount !== account.points;
   return partial ? `${formatNumber(account.expiringAmount)} expire ${date}` : `Expires ${date}`;
@@ -245,10 +257,10 @@ function formatExpiry(account) {
 
 /**
  * Returns short lines for the holdings beside the balance, such as "$239.40
- * Flight Credit (3) · exp May 1, 2027". A pooled row covers every member.
+ * Flight Credit (3) · exp May 1, 2027". A pooled or combined row covers every
+ * member.
  */
 function formatExtras(account) {
-  if (account.combined) return [];
   // Holdings of one kind share a line: their sum, count and nearest expiry
   const groups = {};
   account.members
@@ -262,7 +274,8 @@ function formatExtras(account) {
     const { label, unit } = group[0];
     const sum = group.reduce((total, holding) => total + holding.amount, 0);
     const amount = unit === "USD" ? `$${formatCurrency(sum)}` : formatNumber(sum);
-    const count = group.length > 1 ? ` (${group.length})` : "";
+    // How many holdings make up the sum, unless the sum is itself a count
+    const count = group.length > 1 && unit !== "count" ? ` (${group.length})` : "";
     const nearest = group.map((holding) => holding.expiresOn).filter(Boolean).sort()[0];
     return `${amount} ${label}${count}${nearest ? ` · exp ${formatDate(nearest)}` : ""}`;
   });
@@ -278,6 +291,8 @@ let expiryWindowDays = DEFAULT_EXPIRY_WINDOW_DAYS;
  * holdings. "+N" counts what did not fit; the detail window lists it all.
  */
 function getCardTag(account) {
+  // A combined program row lists its holdings on the line beside the tag
+  if (account.combined) return formatExpiry(account);
   const now = Date.now();
   if (isStale(account, staleAfterDays, now)) {
     return `Not seen in ${Math.floor(daysSinceRead(account, now) / 7)} weeks`;
@@ -295,9 +310,11 @@ function getCardTag(account) {
  */
 function getTagLevel(account) {
   const now = Date.now();
-  if (account.combined || isStale(account, staleAfterDays, now)) return "";
-  const dates = account.members.flatMap((member) => member.extras || []).map((holding) => holding.expiresOn);
-  const days = [account.expiresOn, ...dates]
+  if (!account.combined && isStale(account, staleAfterDays, now)) return "";
+  // A combined row's tag holds only the first points expiry
+  const soonest = account.combined ? soonestExpiring(account) : account;
+  const dates = account.combined ? [] : account.members.flatMap((member) => member.extras || []).map((holding) => holding.expiresOn);
+  const days = [soonest && soonest.expiresOn, ...dates]
     .filter(Boolean)
     .map((date) => daysUntil(date, now))
     .filter((d) => d >= 0 && d <= expiryWindowDays);
@@ -311,8 +328,10 @@ function getTagLevel(account) {
  */
 function getCardSubtitle(account, formatAmount) {
   if (account.combined) {
-    // Each owner's share of a combined program
-    return account.parts.map((p) => `${p.owner} ${formatAmount(p.points)}`).join(" · ");
+    // The program's other holdings across its accounts; the program window
+    // has each owner's share
+    const extras = formatExtras(account);
+    return extras.length ? extras.join(" · ") : `${account.rows.length} accounts`;
   }
   if (account.members.length > 1) return `Pool of ${account.members.length} cards`;
   return account.category === "Bank" ? `${account.accountName} (${account.accountId})` : account.accountId;
