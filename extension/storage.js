@@ -316,19 +316,25 @@ function moveOldStorage(callback) {
     }
 
     // Histories move ten at a time, each batch written before its old items
-    // are removed, so storage never holds two full copies.
+    // are removed, so storage never holds two full copies. latestBalances is
+    // removed last: until then a restart still finds every old key in it,
+    // including those of an account that changed tier.
     const batches = [];
     for (let i = 0; i < oldHistoryKeys.length; i += 10) {
       batches.push(oldHistoryKeys.slice(i, i + 10));
     }
+    const finish = () => {
+      console.log(
+        `[Points Nest] Moved ${Object.keys(old).length} accounts and ${oldHistoryKeys.length} histories to per-account storage.`,
+      );
+      if (items.latestBalances) chrome.storage.sync.remove("latestBalances", callback);
+      else callback();
+    };
     const histories = {};
     const moveHistories = () => {
       const batch = batches.shift();
       if (!batch) {
-        console.log(
-          `[Points Nest] Moved ${Object.keys(old).length} accounts and ${oldHistoryKeys.length} histories to per-account storage.`,
-        );
-        callback();
+        finish();
         return;
       }
       const packed = {};
@@ -349,13 +355,9 @@ function moveOldStorage(callback) {
       });
     };
 
-    if (!items.latestBalances) {
-      moveHistories();
-      return;
-    }
     writeItems(accounts, (error) => {
       if (error) callback();
-      else chrome.storage.sync.remove("latestBalances", moveHistories);
+      else moveHistories();
     });
   });
 }
