@@ -6,6 +6,11 @@
 
 const MAX_HISTORY_ENTRIES = 100;
 
+// Sync storage keeps one item per account ("a:<key>") and one per history
+// ("h:<key>"), so no item nears the 8 KB per-item limit as accounts grow.
+const ACCOUNT_PREFIX = "a:";
+const HISTORY_PREFIX = "h:";
+
 /**
  * Returns a consistent storage key for an account.
  * Format: {provider}_{programName}_{accountId} in lowercase alphanumeric.
@@ -15,6 +20,13 @@ function getAccountKey(accountData) {
   return `${accountData.provider}_${accountData.programName}_${accountData.accountId}`
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "_");
+}
+
+/**
+ * Returns the storage key for an account's history.
+ */
+function getHistoryKey(accountData) {
+  return HISTORY_PREFIX + getAccountKey(accountData);
 }
 
 /**
@@ -55,6 +67,25 @@ function decodeHistoryEntry(entry) {
 }
 
 /**
+ * Packs Base-36 history entries into one string: "t:p,t:p".
+ */
+function packHistory(entries) {
+  return entries.map((entry) => `${entry.t}:${entry.p}`).join(",");
+}
+
+/**
+ * Unpacks a history string into Base-36 entries. Also takes the older array form.
+ */
+function unpackHistory(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw !== "string" || !raw) return [];
+  return raw.split(",").map((pair) => {
+    const [t, p] = pair.split(":");
+    return { t, p };
+  });
+}
+
+/**
  * Parses and sorts an array of raw storage history entries ascending by timestamp.
  */
 function parseHistoryEntries(rawHistory) {
@@ -77,9 +108,9 @@ function parseHistoryEntries(rawHistory) {
  * synthesizes a starting entry if empty, and anchors the latest check timestamp.
  */
 function getAccountHistory(account, callback) {
-  const key = getAccountKey(account);
+  const key = getHistoryKey(account);
   chrome.storage.sync.get([key], (result) => {
-    const rawHistory = result[key] || [];
+    const rawHistory = unpackHistory(result[key]);
     const historyPoints = parseHistoryEntries(rawHistory);
 
     // If history is empty, synthesize a starting entry from current state
@@ -116,10 +147,10 @@ function getAccountHistory(account, callback) {
  * if the points balance has changed.
  */
 function updatePointsHistory(data, callback) {
-  const key = getAccountKey(data);
+  const key = getHistoryKey(data);
 
   chrome.storage.sync.get([key], (result) => {
-    const history = result[key] || [];
+    const history = unpackHistory(result[key]);
 
     // Avoid duplicate entry if latest recorded entry already has the same balance
     if (history.length > 0) {
@@ -140,22 +171,62 @@ function updatePointsHistory(data, callback) {
       history.shift();
     }
 
-    chrome.storage.sync.set({ [key]: history }, () => {
+    writeItems({ [key]: packHistory(history) }, () => {
       console.log(`[Points Nest] History updated for key ${key}. Length: ${history.length}`);
       if (callback) callback(history);
     });
   });
 }
 
+/**
+ * Loads every stored account, keyed by account key.
+ */
+function loadBalances(callback) {
+  chrome.storage.sync.get(null, (items) => {
+    const balances = {};
+    Object.keys(items).forEach((key) => {
+      if (key.startsWith(ACCOUNT_PREFIX)) balances[key.slice(ACCOUNT_PREFIX.length)] = items[key];
+    });
+    callback(balances);
+  });
+}
+
+/**
+ * Saves one account to its own item.
+ */
+function saveAccount(accountData, callback) {
+  writeItems({ [ACCOUNT_PREFIX + getAccountKey(accountData)]: accountData }, callback);
+}
+
+/**
+ * Writes items to sync storage and logs a failed write.
+ * The callback receives the error, if any.
+ */
+function writeItems(items, callback) {
+  chrome.storage.sync.set(items, () => {
+    const error = chrome.runtime.lastError;
+    if (error) console.warn("[Points Nest] Storage write failed:", error.message);
+    if (callback) callback(error);
+  });
+}
+
 // Export for Node.js / testing environments
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
+    ACCOUNT_PREFIX,
+    HISTORY_PREFIX,
     getAccountKey,
+    getHistoryKey,
     encodeHistoryEntry,
     decodeHistoryEntry,
+    packHistory,
+    unpackHistory,
     parseHistoryEntries,
     getAccountHistory,
     updatePointsHistory,
+    loadBalances,
+    saveAccount,
+    writeItems,
     MAX_HISTORY_ENTRIES,
   };
 }
