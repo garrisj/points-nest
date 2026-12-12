@@ -19,6 +19,7 @@ This is a fork of [hzqtc/points-nest](https://github.com/hzqtc/points-nest). It 
 - The extension asks for the `storage` permission and for access to the supported sites only.
 - The one request it sends to a tracked site is for that site's icon, when the popup opens.
 - An export file holds your account numbers and balances. Keep it private.
+- A page snapshot (developer tool) masks digits but keeps names, email addresses and other words. Keep it private too.
 
 ## Supported sites
 
@@ -157,7 +158,7 @@ A site is one entry in `extension/site-config.json`, plus its address in the thr
 
 ### Working from a snapshot
 
-A snapshot is a masked copy of a page, for writing a config without sharing your data.
+A snapshot is a masked copy of a page, for writing a config away from the live site.
 
 1. Add the site's address to `manifest.json` and reload the extension.
 2. At `chrome://extensions/shortcuts`, set a key for "Developer: save a masked snapshot of this page".
