@@ -289,15 +289,16 @@ let expiryWindowDays = DEFAULT_EXPIRY_WINDOW_DAYS;
  * The one short tag a card shows under its balance, so every card keeps the
  * same height: a stale warning, else the balance expiry, else the other
  * holdings. "+N" counts what did not fit; the detail window lists it all.
+ * In the program view the holdings sit on the line beside the tag, so the
+ * tag holds only a stale warning or the first points expiry.
  */
-function getCardTag(account) {
-  // A combined program row lists its holdings on the line beside the tag
-  if (account.combined) return formatExpiry(account);
+function getCardTag(account, programView) {
   const now = Date.now();
-  if (isStale(account, staleAfterDays, now)) {
+  if (!account.combined && isStale(account, staleAfterDays, now)) {
     return `Not seen in ${Math.floor(daysSinceRead(account, now) / 7)} weeks`;
   }
   const expiry = formatExpiry(account);
+  if (programView) return expiry;
   const notes = (expiry ? [expiry] : []).concat(formatExtras(account));
   if (notes.length === 0) return "";
   return notes[0] + (notes.length > 1 ? ` +${notes.length - 1}` : "");
@@ -308,12 +309,12 @@ function getCardTag(account) {
  * card's soonest expiry falls inside the window, red within URGENT_DAYS.
  * Stale tags stay grey.
  */
-function getTagLevel(account) {
+function getTagLevel(account, programView) {
   const now = Date.now();
   if (!account.combined && isStale(account, staleAfterDays, now)) return "";
-  // A combined row's tag holds only the first points expiry
+  // In the program view the tag holds only the first points expiry
   const soonest = account.combined ? soonestExpiring(account) : account;
-  const dates = account.combined ? [] : account.members.flatMap((member) => member.extras || []).map((holding) => holding.expiresOn);
+  const dates = programView ? [] : account.members.flatMap((member) => member.extras || []).map((holding) => holding.expiresOn);
   const days = [soonest && soonest.expiresOn, ...dates]
     .filter(Boolean)
     .map((date) => daysUntil(date, now))
@@ -326,13 +327,7 @@ function getTagLevel(account) {
  * The line under a card's title: what tells this account from its
  * neighbors. A bank card shows its card name; the rest show their number.
  */
-function getCardSubtitle(account, formatAmount) {
-  if (account.combined) {
-    // The program's other holdings across its accounts; the program window
-    // has each owner's share
-    const extras = formatExtras(account);
-    return extras.length ? extras.join(" · ") : `${account.rows.length} accounts`;
-  }
+function getCardSubtitle(account) {
   if (account.members.length > 1) return `Pool of ${account.members.length} cards`;
   return account.category === "Bank" ? `${account.accountName} (${account.accountId})` : account.accountId;
 }
@@ -359,7 +354,7 @@ function renderHoldings(account, openAccount) {
     account.rows.forEach((row) => {
       rows.push({
         label: row.owner,
-        note: getCardSubtitle(row, formatNumber),
+        note: getCardSubtitle(row),
         value: formatNumber(row.points),
         onClick: () => openAccount(row),
       });
@@ -554,11 +549,14 @@ function createCategoryGroup(cat, items, configs, valuations) {
     const cpp = getValuationCpp(account, valuations);
     const formatAmount = (points) =>
       currentDisplayMode === "usd" ? `$${formatCurrency(points * (cpp / 100))}` : formatNumber(points);
-    const displayName = getCardSubtitle(account, formatAmount);
-    const tag = getCardTag(account);
+    // The program view shows each program's free nights and credits, not its
+    // accounts; the program window lists those
+    const programView = currentViewMode === "program";
+    const displayName = programView ? formatExtras(account).join(" · ") : getCardSubtitle(account);
+    const tag = getCardTag(account, programView);
 
     // A bank card leads with its card name; the program sits below it
-    const cardFirst = account.category === "Bank" && !account.combined;
+    const cardFirst = account.category === "Bank" && !programView;
     bindData(clone, {
       title: cardFirst ? displayName : getAccountTitle(account),
       account: cardFirst ? getAccountTitle(account) : displayName,
@@ -566,7 +564,7 @@ function createCategoryGroup(cat, items, configs, valuations) {
       tag,
       icon: iconUrl,
     });
-    const level = getTagLevel(account);
+    const level = getTagLevel(account, programView);
     if (level) clone.querySelector(".account-tag").classList.add(level);
 
     // Add change indicators if changed recently (e.g. within last 24 hours)
