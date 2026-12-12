@@ -207,6 +207,50 @@ function readExtras(config) {
 }
 
 let scrapeAttemptsInterval = null;
+let watchInterval = null;
+
+// After the first capture, a page with extras keeps being read for a few
+// minutes, so rows the user opens later (a Show more button, an expanded
+// row) are saved too. It only reads; it never clicks or changes the page.
+const WATCH_MS = 3 * 60 * 1000;
+const WATCH_INTERVAL_MS = 2000;
+
+// What a capture holds that can change on the page
+const captureSignature = (data) => JSON.stringify([data.points, data.fields, data.lists]);
+
+function sendCapture(data) {
+  chrome.runtime.sendMessage({ type: "POINTS_SCRAPED", payload: data });
+  console.log("[Points Nest] Scraped rewards data successfully:", data);
+}
+
+/**
+ * Keeps reading a page with lists or fields after its first capture, and
+ * sends a new capture when what it reads changes and then reads the same
+ * twice.
+ */
+function watchForMore(config, sentSignature) {
+  stopWatching();
+  if (!config.lists && !config.fields) return;
+  const until = Date.now() + WATCH_MS;
+  let sent = sentSignature;
+  let last = null;
+  watchInterval = setInterval(async () => {
+    if (Date.now() > until) return stopWatching();
+    const data = await scrapeData(config);
+    if (!data) return;
+    const signature = captureSignature(data);
+    if (signature !== sent && signature === last) {
+      sendCapture(data);
+      sent = signature;
+    }
+    last = signature;
+  }, WATCH_INTERVAL_MS);
+}
+
+function stopWatching() {
+  clearInterval(watchInterval);
+  watchInterval = null;
+}
 
 /**
  * Initiates a temporary rapid polling loop to robustly extract balances.
@@ -216,6 +260,7 @@ async function scheduleScraperWithRetry() {
   if (scrapeAttemptsInterval) {
     clearInterval(scrapeAttemptsInterval);
   }
+  stopWatching();
 
   if (!isConfigInitialized) {
     await initialize();
@@ -241,15 +286,12 @@ async function scheduleScraperWithRetry() {
     if (data != null) {
       const isLastAttempt = attempts >= maxAttempts;
       // Stable means the balance and any extra fields and lists read the same twice
-      const scraped = JSON.stringify([data.points, data.fields, data.lists]);
+      const scraped = captureSignature(data);
       const hasStabilized = lastScraped === scraped;
       if ((data.points > 0 && hasStabilized) || isLastAttempt) {
         stopScraperRetry();
-        chrome.runtime.sendMessage({
-          type: "POINTS_SCRAPED",
-          payload: data,
-        });
-        console.log("[Points Nest] Scraped rewards data successfully:", data);
+        sendCapture(data);
+        watchForMore(activeConfig, scraped);
       } else {
         lastScraped = scraped;
         console.log(
