@@ -11,6 +11,12 @@ const MAX_HISTORY_ENTRIES = 100;
 const ACCOUNT_PREFIX = "a:";
 const HISTORY_PREFIX = "h:";
 
+// Past TRIM_AT of the sync quota, the oldest history is trimmed back to TRIM_TO.
+const SYNC_QUOTA_BYTES =
+  (typeof chrome !== "undefined" && chrome.storage?.sync?.QUOTA_BYTES) || 102400;
+const TRIM_AT = 0.95;
+const TRIM_TO = 0.9;
+
 /**
  * Returns a consistent storage key for an account.
  * Format: {provider}_{programName}_{accountId} in lowercase alphanumeric.
@@ -199,14 +205,65 @@ function saveAccount(accountData, callback) {
 }
 
 /**
- * Writes items to sync storage and logs a failed write.
- * The callback receives the error, if any.
+ * Writes items to sync storage and checks the result. When storage passes
+ * TRIM_AT of the quota, or a write fails, the oldest history is trimmed and
+ * a failed write is tried once more. The callback receives the error, if any.
  */
-function writeItems(items, callback) {
+function writeItems(items, callback, retried) {
   chrome.storage.sync.set(items, () => {
     const error = chrome.runtime.lastError;
-    if (error) console.warn("[Points Nest] Storage write failed:", error.message);
-    if (callback) callback(error);
+    chrome.storage.sync.getBytesInUse(null, (used) => {
+      if (!error && used < SYNC_QUOTA_BYTES * TRIM_AT) {
+        if (callback) callback();
+        return;
+      }
+      if (error) console.warn("[Points Nest] Storage write failed:", error.message);
+      const needed = used + (error ? JSON.stringify(items).length : 0) - SYNC_QUOTA_BYTES * TRIM_TO;
+      trimHistories(needed, () => {
+        if (error && !retried) writeItems(items, callback, true);
+        else if (callback) callback(error);
+      });
+    });
+  });
+}
+
+/**
+ * Frees about `needed` bytes by cutting every history to the same greatest
+ * length that does it, keeping the newest entries.
+ */
+function trimHistories(needed, callback) {
+  if (needed <= 0) {
+    callback();
+    return;
+  }
+  chrome.storage.sync.get(null, (items) => {
+    const histories = {};
+    Object.keys(items).forEach((key) => {
+      if (key.startsWith(HISTORY_PREFIX)) histories[key] = unpackHistory(items[key]);
+    });
+    const newest = (history, length) => history.slice(Math.max(0, history.length - length));
+
+    let keep = Math.max(0, ...Object.values(histories).map((history) => history.length));
+    let freed = 0;
+    while (keep > 0 && freed < needed) {
+      keep--;
+      freed = Object.values(histories).reduce(
+        (sum, history) =>
+          sum + packHistory(history).length - packHistory(newest(history, keep)).length,
+        0,
+      );
+    }
+
+    const trimmed = {};
+    Object.entries(histories).forEach(([key, history]) => {
+      if (history.length > keep) trimmed[key] = packHistory(newest(history, keep));
+    });
+    chrome.storage.sync.set(trimmed, () => {
+      console.log(
+        `[Points Nest] Storage nearly full; history trimmed to ${keep} entries per account.`,
+      );
+      callback();
+    });
   });
 }
 
