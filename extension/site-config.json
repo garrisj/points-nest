@@ -165,7 +165,17 @@
         "pattern": "Hi, ([^\\s]+).*",
         "replace": "$1"
       }
-    }
+    },
+    "lists": [
+      {
+        "type": "certificate",
+        "requires": "[data-testid=\"awards-instruction\"]",
+        "row": "#free-night-awards_body .nights-wrapper",
+        "label": { "selector": ".nights-info > span:first-child" },
+        "amount": 1,
+        "expiresOn": { "selector": ".nights-info > span:nth-child(2)", "pattern": "Expires:\\s*(.+)", "parse": "date" }
+      }
+    ]
   },
   {
     "siteName": "Alaska Atmos",

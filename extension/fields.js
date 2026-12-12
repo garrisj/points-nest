@@ -103,10 +103,12 @@ function readFields(fieldRules, getText) {
  *     "expiresOn": { "selector": ".expiry", "parse": "date" }
  *   }]
  *
- * `label` is fixed text or a rule. `amount` is required. `expiresOn`,
- * `total` and `id` are optional rules, and `unit` is optional text. A rule
- * with no selector reads the row's own text. `skipZero` leaves out rows
- * whose amount is 0.
+ * `label` is fixed text or a rule. `amount` is a fixed number or a rule, and
+ * is required. `expiresOn`, `total` and `id` are optional rules, and `unit`
+ * is optional text. A rule with no selector reads the row's own text.
+ * `skipZero` leaves out rows whose amount is 0. `requires` names an element
+ * that must be on the page, such as a panel the rows sit in; without it the
+ * list is left out, so its stored holdings stay as they are.
  *
  * `getRows` finds the row elements; `getText` finds a selector's text inside
  * a row. Returns { type: [items] }. A list with a row it cannot read is
@@ -117,11 +119,12 @@ function readLists(listRules, getRows, getText) {
   const failed = new Set();
 
   (listRules || []).forEach((list) => {
+    if (list.requires && !getText(list.requires)) return;
     const read = (row, rule) => parseField(getText(rule.selector, row), rule);
     const items = getRows(list.row).map((row) => {
       const item = {
         label: typeof list.label === "string" ? list.label : read(row, { parse: "text", ...list.label }),
-        amount: read(row, list.amount),
+        amount: typeof list.amount === "number" ? list.amount : read(row, list.amount),
         unit: list.unit,
       };
       let complete = true;

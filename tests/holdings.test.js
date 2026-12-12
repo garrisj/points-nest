@@ -83,7 +83,7 @@ assert.strictEqual(wallet.holdings["w:funds:c2"].state, "gone");
 
 // Site rules, against rows shaped like their pages. A row maps each selector to its text.
 const sites = require("../extension/site-config.json");
-const listsOf = (site, rows) => readLists(sites.find((s) => s.siteName === site && s.lists).lists, () => rows, (selector, row) => row[selector] || null);
+const listsOf = (site, rows, page = {}) => readLists(sites.find((s) => s.siteName === site && s.lists).lists, () => rows, (selector, row) => (row || page)[selector] || null);
 const swAmount = '[class*="travelFundAmount__"] [class*="hiddenFromScreen"]';
 const swId = '[class*="confirmationNumber__"] [class*="numberPrefix__"] + span';
 const swExpiry = '[class*="transferabilitySection__"] [class*="additionalText__"]';
@@ -109,5 +109,14 @@ const ihgRow = (stay, end) => [{ '[data-testid^="stayBetweenLabelSID"]': stay, '
 assert.deepStrictEqual(listsOf("IHG One", ihgRow("Stay 2 between", "11/11/2027")).certificate, [{ label: "Free Nights", amount: 2, unit: undefined, expiresOn: "2027-11-11" }]);
 assert.deepStrictEqual(listsOf("IHG One", []), { certificate: [] });
 assert.deepStrictEqual(listsOf("IHG One", ihgRow("Book a Reward Night", "11/11/2027")), {});
+
+// Marriott: one row per free night, read only while the Awards panel is open.
+const awardsOpen = { '[data-testid="awards-instruction"]': "Use your awards" };
+const night = (label) => ({ ".nights-info > span:first-child": label, ".nights-info > span:nth-child(2)": "Expires: Jan 11, 2027" });
+assert.deepStrictEqual(listsOf("Marriott Bonvoy", [night("Free Night Award"), night("FNA")], awardsOpen).certificate, [
+  { label: "Free Night Award", amount: 1, unit: undefined, expiresOn: "2027-01-11" },
+  { label: "FNA", amount: 1, unit: undefined, expiresOn: "2027-01-11" },
+]);
+assert.deepStrictEqual(listsOf("Marriott Bonvoy", []), {});
 console.warn = warn;
 console.log("ok holdings");
