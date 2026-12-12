@@ -104,6 +104,12 @@ assert.deepStrictEqual(listsOf("United MileagePlus", [{ h3: "TRAVELBANK", [tbTot
   { label: "TravelBank", amount: 475, unit: undefined, expiresOn: "2027-01-11", expiringAmount: 25, id: "TRAVELBANK" },
 ]);
 
+// When the expiry line is not shown, the stored date and the part expiring then stay together.
+const travelBank = { holdings: {} };
+applyLists(travelBank, "u", { funds: [{ label: "TravelBank", amount: 475, id: "TB", expiresOn: "2027-01-11", expiringAmount: 25 }] }, "2026-01-01T00:00:00.000Z");
+applyLists(travelBank, "u", { funds: [{ label: "TravelBank", amount: 475, id: "TB", expiringAmount: null }] }, "2026-01-02T00:00:00.000Z");
+assert.deepStrictEqual([travelBank.holdings["u:funds:tb"].expiresOn, travelBank.holdings["u:funds:tb"].expiringAmount], ["2027-01-11", 25]);
+
 // IHG: the free nights page gives one row per stay window; the stay end date is the expiry.
 const ihgRow = (stay, end) => [{ '[data-testid^="stayBetweenLabelSID"]': stay, '[data-testid^="stayEndDateSID"]': end }];
 assert.deepStrictEqual(listsOf("IHG One", ihgRow("Stay 2 between", "11/11/2027")).certificate, [{ label: "Free Nights", amount: 2, unit: undefined, expiresOn: "2027-11-11" }]);
