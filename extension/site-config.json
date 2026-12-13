@@ -4,27 +4,28 @@
     "category": "Bank",
     "icon": "https://www.chase.com/favicon.ico",
     "urlRegex": "https://secure\\.chase\\.com/web/auth/dashboard#/dashboard/summary/[0-9]+/CARD/[A-Z]+",
-    "selectors": {
-      "accountName": [".nav-bar__print-header", "#accountName [data-testid=\"dataItem-label\"]"],
-      "accountId": [".nav-bar__print-header", "#accountName [data-testid=\"dataItem-label\"]"],
-      "programName": [
-        "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-label\"] mds-definition-link::attr(definition-text)",
-        "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-label\"]"
-      ],
-      "rewardsValue": "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-value\"]"
-    },
-    "normalizations": {
+    "fields": {
       "accountName": {
+        "selector": [".nav-bar__print-header", "#accountName [data-testid=\"dataItem-label\"]"],
         "pattern": "\\s*\\(\\.\\.\\.\\d+\\)",
         "replace": ""
       },
       "accountId": {
+        "selector": [".nav-bar__print-header", "#accountName [data-testid=\"dataItem-label\"]"],
         "pattern": ".*\\(\\.\\.\\.(\\d+)\\)",
         "replace": "$1"
       },
       "programName": {
+        "selector": [
+          "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-label\"] mds-definition-link::attr(definition-text)",
+          "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-label\"]"
+        ],
         "pattern": "®? [pP]oints",
         "replace": ""
+      },
+      "rewardsValue": {
+        "selector": "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-value\"]",
+        "parse": "number"
       }
     }
   },
@@ -33,24 +34,25 @@
     "category": "Bank",
     "icon": "https://www.americanexpress.com/favicon.ico",
     "urlRegex": "https://global\\.americanexpress\\.com/dashboard\\?account_key=[A-Z0-9]+",
-    "selectors": {
-      "accountName": "[data-testid=\"simple_switcher_display_label\"]",
-      "accountId": "[data-testid=\"simple_switcher_display_label\"]",
-      "programName": "[data-locator-id=\"membership_rewards_title\"]",
-      "rewardsValue": "[data-locator-id=\"membership_rewards_title_value\"]"
-    },
-    "normalizations": {
+    "fields": {
       "accountName": {
+        "selector": "[data-testid=\"simple_switcher_display_label\"]",
         "pattern": "^(?:Amex )?(.*?)(?: Card)?®?(?: Card)?••••\\d+$",
         "replace": "$1"
       },
       "accountId": {
+        "selector": "[data-testid=\"simple_switcher_display_label\"]",
         "pattern": ".*••••(\\d+)",
         "replace": "$1"
       },
       "programName": {
+        "selector": "[data-locator-id=\"membership_rewards_title\"]",
         "pattern": "® points",
         "replace": ""
+      },
+      "rewardsValue": {
+        "selector": "[data-locator-id=\"membership_rewards_title_value\"]",
+        "parse": "number"
       }
     }
   },
@@ -59,17 +61,22 @@
     "category": "Hotel",
     "icon": "https://www.hyatt.com/favicon.ico",
     "urlRegex": "https://www.hyatt.com/profile/",
-    "selectors": {
-      "accountName": "[data-locator=\"name\"]",
-      "accountId": "[data-locator=\"member-number\"]",
-      "programName": "[data-locator=\"type\"]",
-      "rewardsValue": "[data-locator=\"points-balance\"]"
-    },
-    "normalizations": {
+    "fields": {
       "accountName": {
+        "selector": "[data-locator=\"name\"]",
         "pattern": "^(?:(?:Mr|Mrs|Ms|Miss|Dr|Prof)\\.?\\s+)?([^\\s]+).*",
         "replace": "$1",
         "transform": "titlecase"
+      },
+      "accountId": {
+        "selector": "[data-locator=\"member-number\"]"
+      },
+      "programName": {
+        "selector": "[data-locator=\"type\"]"
+      },
+      "rewardsValue": {
+        "selector": "[data-locator=\"points-balance\"]",
+        "parse": "number"
       }
     }
   },
@@ -78,20 +85,23 @@
     "category": "Hotel",
     "icon": "https://www.ihg.com/favicon.ico",
     "urlRegex": "https://www.ihg.com/rewardsclub/[a-z]+/[a-z]+/account-mgmt/home",
-    "selectors": {
-      "accountName": "[data-testid=\"memberNameSID\"]",
-      "accountId": "[data-testid=\"memberNumberSID\"]",
-      "programName": "[data-testid=\"memberLevelNameSID\"]",
-      "rewardsValue": "[data-testid=\"pointsToRedeemSID\"]"
-    },
-    "normalizations": {
+    "fields": {
       "accountName": {
+        "selector": "[data-testid=\"memberNameSID\"]",
         "pattern": "Hello (.+),",
         "replace": "$1",
         "transform": "titlecase"
       },
+      "accountId": {
+        "selector": "[data-testid=\"memberNumberSID\"]"
+      },
       "programName": {
+        "selector": "[data-testid=\"memberLevelNameSID\"]",
         "transform": "titlecase"
+      },
+      "rewardsValue": {
+        "selector": "[data-testid=\"pointsToRedeemSID\"]",
+        "parse": "number"
       }
     }
   },
@@ -100,16 +110,21 @@
     "category": "Hotel",
     "icon": "https://www.hilton.com/modules/assets/img/brand/WW/favicon_WW.svg",
     "urlRegex": "https://www.hilton.com/[a-z]+/hilton-honors/guest/my-account/",
-    "selectors": {
-      "accountName": "[data-testid=\"firstNameLabel\"]",
-      "accountId": "[data-testid=\"honorsNumberBlock\"]",
-      "programName": "[data-testid=\"tierBlock\"] > div:first-of-type",
-      "rewardsValue": "[data-testid=\"honorsPointsBlock\"]"
-    },
-    "normalizations": {
+    "fields": {
+      "accountName": {
+        "selector": "[data-testid=\"firstNameLabel\"]"
+      },
       "accountId": {
+        "selector": "[data-testid=\"honorsNumberBlock\"]",
         "pattern": "Hilton Honors # ",
         "replace": ""
+      },
+      "programName": {
+        "selector": "[data-testid=\"tierBlock\"] > div:first-of-type"
+      },
+      "rewardsValue": {
+        "selector": "[data-testid=\"honorsPointsBlock\"]",
+        "parse": "number"
       }
     }
   },
@@ -118,16 +133,21 @@
     "category": "Hotel",
     "icon": "https://www.marriott.com/favicon.ico",
     "urlRegex": "https://www.marriott.com/loyalty/myAccount/default.mi",
-    "selectors": {
-      "accountName": ".member-status-v3__profile-details [data-testid=\"ui-library-Heading\"]",
-      "accountId": "[data-testid=\"membersnapshotribbon-v2\"] .card__header [data-testid=\"ui-library-Text\"]",
-      "programName": "[data-testid=\"membersnapshotribbon-v2\"] .card__header [data-testid=\"ui-library-Heading\"]",
-      "rewardsValue": "[data-testid=\"account-WalletWidget\"] .points_wrapper span.t-title-s"
-    },
-    "normalizations": {
+    "fields": {
       "accountName": {
+        "selector": ".member-status-v3__profile-details [data-testid=\"ui-library-Heading\"]",
         "pattern": "Hi, ([^\\s]+).*",
         "replace": "$1"
+      },
+      "accountId": {
+        "selector": "[data-testid=\"membersnapshotribbon-v2\"] .card__header [data-testid=\"ui-library-Text\"]"
+      },
+      "programName": {
+        "selector": "[data-testid=\"membersnapshotribbon-v2\"] .card__header [data-testid=\"ui-library-Heading\"]"
+      },
+      "rewardsValue": {
+        "selector": "[data-testid=\"account-WalletWidget\"] .points_wrapper span.t-title-s",
+        "parse": "number"
       }
     }
   },
@@ -136,25 +156,26 @@
     "category": "Airline",
     "icon": "https://www.alaskaair.com/favicon.ico",
     "urlRegex": "https://www.alaskaair.com/atmosrewards/account/overview/",
-    "selectors": {
-      "accountName": ".member-info .display-name",
-      "accountId": ".guest-information-container > .member-info >.info-row:nth-of-type(2)",
-      "programName": ".guest-information-container > .member-info >.info-row:first-of-type",
-      "rewardsValue": ".available-points-container .points-value"
-    },
-    "normalizations": {
+    "fields": {
       "accountName": {
+        "selector": ".member-info .display-name",
         "pattern": "^([^\\s]+).*",
         "replace": "$1",
         "transform": "titlecase"
       },
       "accountId": {
+        "selector": ".guest-information-container > .member-info >.info-row:nth-of-type(2)",
         "pattern": "Rewards No. ",
         "replace": ""
       },
       "programName": {
+        "selector": ".guest-information-container > .member-info >.info-row:first-of-type",
         "pattern": "Atmos™ ",
         "replace": ""
+      },
+      "rewardsValue": {
+        "selector": ".available-points-container .points-value",
+        "parse": "number"
       }
     }
   },
@@ -167,17 +188,22 @@
       "https://www.delta.com/my-trips",
       "https://www.delta.com/my-profile"
     ],
-    "selectors": {
-      "accountName": ".skymiles-medallion-banner .skymiles-medallion-banner__details__container__left__title > div:nth-of-type(2)",
-      "accountId": ".skymiles-medallion-banner .skymiles-medallion-banner__details__container__right__skymiles-wrapper:first-of-type .skymiles-medallion-banner__details__container__right__skymiles-wrapper__subtitle",
-      "programName": ".skymiles-medallion-banner .skymiles-medallion-banner__status__container__tier__wrapper__subtitle",
-      "rewardsValue": ".skymiles-medallion-banner .skymiles-medallion-banner__details__container__right__skymiles-wrapper:nth-of-type(2) .skymiles-medallion-banner__details__container__right__skymiles-wrapper__subtitle"
-    },
-    "normalizations": {
+    "fields": {
+      "accountName": {
+        "selector": ".skymiles-medallion-banner .skymiles-medallion-banner__details__container__left__title > div:nth-of-type(2)"
+      },
+      "accountId": {
+        "selector": ".skymiles-medallion-banner .skymiles-medallion-banner__details__container__right__skymiles-wrapper:first-of-type .skymiles-medallion-banner__details__container__right__skymiles-wrapper__subtitle"
+      },
       "programName": {
+        "selector": ".skymiles-medallion-banner .skymiles-medallion-banner__status__container__tier__wrapper__subtitle",
         "pattern": "SKYMILES® ",
         "replace": "",
         "transform": "titlecase"
+      },
+      "rewardsValue": {
+        "selector": ".skymiles-medallion-banner .skymiles-medallion-banner__details__container__right__skymiles-wrapper:nth-of-type(2) .skymiles-medallion-banner__details__container__right__skymiles-wrapper__subtitle",
+        "parse": "number"
       }
     }
   },
@@ -186,24 +212,25 @@
     "category": "Airline",
     "icon": "https://www.united.com/favicon.ico",
     "urlRegex": "https://www.united.com/[a-z]+/[a-z]+/myunited",
-    "selectors": {
-      "accountName": "[class*=\"app-components-Navigation-styles__navigationContainer\"] .atm-c-box-section__header",
-      "accountId": "[class*=\"app-components-MyUnited-AccountSummaryDetails-AccountSummary-accountSummary__mpNumber\"]",
-      "programName": "[class*=\"app-components-MyUnited-AccountSummaryDetails-Badge\"]::attr(aria-label)",
-      "rewardsValue": "[class*=\"app-components-MyUnited-AccountSummaryDetails-MileageBalance-MileageBalance__totalMiles\"]"
-    },
-    "normalizations": {
+    "fields": {
       "accountName": {
+        "selector": "[class*=\"app-components-Navigation-styles__navigationContainer\"] .atm-c-box-section__header",
         "pattern": "Hello, ",
         "replace": ""
       },
       "accountId": {
+        "selector": "[class*=\"app-components-MyUnited-AccountSummaryDetails-AccountSummary-accountSummary__mpNumber\"]",
         "pattern": "MileagePlus Number",
         "replace": ""
       },
       "programName": {
+        "selector": "[class*=\"app-components-MyUnited-AccountSummaryDetails-Badge\"]::attr(aria-label)",
         "pattern": " Badge",
         "replace": ""
+      },
+      "rewardsValue": {
+        "selector": "[class*=\"app-components-MyUnited-AccountSummaryDetails-MileageBalance-MileageBalance__totalMiles\"]",
+        "parse": "number"
       }
     }
   },
@@ -212,30 +239,29 @@
     "category": "Airline",
     "icon": "https://www.aa.com/favicon.ico",
     "urlRegex": "https://www\\.aa\\.com/aadvantage-program/profile/account-summary",
-    "selectors": {
-      "accountName": "[data-testid=\"member-details-section\"] [class*=\"_member-name_\"]",
-      "accountId": "[data-testid=\"member-details-section\"] [class*=\"_aadvantage-number_\"]",
-      "programName": "[data-testid=\"member-details-section\"] [class*=\"_aadvantage-member_\"]",
-      "rewardsValue": "[data-testid=\"award-miles-balance-text\"] [class*=\"_miles-number_\"]"
-    },
-    "normalizations": {
+    "fields": {
       "accountName": {
+        "selector": "[data-testid=\"member-details-section\"] [class*=\"_member-name_\"]",
         "pattern": "^([^\\s]+).*",
         "replace": "$1",
         "transform": "titlecase"
       },
       "accountId": {
+        "selector": "[data-testid=\"member-details-section\"] [class*=\"_aadvantage-number_\"]",
         "pattern": "^#",
         "replace": ""
       },
       "programName": {
+        "selector": "[data-testid=\"member-details-section\"] [class*=\"_aadvantage-member_\"]",
         "pattern": "^AAdvantage®?\\s*(.*?)®?$",
         "replace": "$1",
         "transform": "titlecase"
       },
       "rewardsValue": {
+        "selector": "[data-testid=\"award-miles-balance-text\"] [class*=\"_miles-number_\"]",
         "pattern": "^\\s*([\\d,]+)[\\s\\S]*$",
-        "replace": "$1"
+        "replace": "$1",
+        "parse": "number"
       }
     }
   },
@@ -244,24 +270,25 @@
     "category": "Bank",
     "icon": "https://www.citi.com/favicon.ico",
     "urlRegex": "https://online\\.citi\\.com/US/ag/dashboard/credit-card",
-    "selectors": {
-      "accountName": "#cardsBalanceTile .card-title",
-      "accountId": "#cardsBalanceTile .card-title",
-      "programName": ".reward-container .reward-heading",
-      "rewardsValue": ".reward-container .reward-amount"
-    },
-    "normalizations": {
+    "fields": {
       "accountName": {
+        "selector": "#cardsBalanceTile .card-title",
         "pattern": "^Citi\\s+(.*?)®?\\s+Card\\s+-\\s+\\d+$",
         "replace": "$1"
       },
       "accountId": {
+        "selector": "#cardsBalanceTile .card-title",
         "pattern": ".*-\\s*(\\d+)$",
         "replace": "$1"
       },
       "programName": {
+        "selector": ".reward-container .reward-heading",
         "pattern": "^Total\\s+(.*?)®?\\s+Points$",
         "replace": "$1"
+      },
+      "rewardsValue": {
+        "selector": ".reward-container .reward-amount",
+        "parse": "number"
       }
     }
   },
@@ -270,16 +297,21 @@
     "category": "Bank",
     "icon": "https://www.capitalone.com/favicon.ico",
     "urlRegex": "https://myaccounts\\.capitalone\\.com/accountSummary",
-    "selectors": {
-      "accountName": "c1-ease-account-tile .primary-detail__identity__img::attr(alt)",
-      "accountId": "c1-ease-account-tile .primary-detail__identity__account-number",
-      "programName": "c1-ease-account-tile .secondary-content__label",
-      "rewardsValue": "c1-ease-account-tile .secondary-content__amount"
-    },
-    "normalizations": {
+    "fields": {
+      "accountName": {
+        "selector": "c1-ease-account-tile .primary-detail__identity__img::attr(alt)"
+      },
       "accountId": {
+        "selector": "c1-ease-account-tile .primary-detail__identity__account-number",
         "pattern": "^\\.+",
         "replace": ""
+      },
+      "programName": {
+        "selector": "c1-ease-account-tile .secondary-content__label"
+      },
+      "rewardsValue": {
+        "selector": "c1-ease-account-tile .secondary-content__amount",
+        "parse": "number"
       }
     }
   },
@@ -288,21 +320,24 @@
     "category": "Hotel",
     "icon": "https://www.choicehotels.com/favicon.ico",
     "urlRegex": "https://www\\.choicehotels\\.com/choice-privileges/account",
-    "selectors": {
-      "accountName": ".cp-member-info-card .header h2",
-      "accountId": ".cp-member-info-card .member-number",
-      "programName": ".cp-member-info-card .membership-tier",
-      "rewardsValue": ".signed-in-dropdown .user-points .points-number"
-    },
-    "normalizations": {
+    "fields": {
       "accountName": {
+        "selector": ".cp-member-info-card .header h2",
         "pattern": "^([^\\s]+).*",
         "replace": "$1",
         "transform": "titlecase"
       },
       "accountId": {
+        "selector": ".cp-member-info-card .member-number",
         "pattern": "^Member number:\\s*([A-Z]*\\d+)[\\s\\S]*$",
         "replace": "$1"
+      },
+      "programName": {
+        "selector": ".cp-member-info-card .membership-tier"
+      },
+      "rewardsValue": {
+        "selector": ".signed-in-dropdown .user-points .points-number",
+        "parse": "number"
       }
     }
   },
@@ -311,21 +346,24 @@
     "category": "Hotel",
     "icon": "https://www.wyndhamhotels.com/content/dam/wyndham/brand-icons/wr.svg",
     "urlRegex": "https://www\\.wyndhamhotels\\.com/wyndham-rewards/my-account",
-    "selectors": {
-      "accountName": ".w-subheader-hero__content h1",
-      "accountId": ".w-membership-tracker__right-column > p",
-      "programName": ".w-membership-tracker__tier-details h3",
-      "rewardsValue": "[data-testid=\"membership-points-info-card-points-value\"] p"
-    },
-    "normalizations": {
+    "fields": {
       "accountName": {
+        "selector": ".w-subheader-hero__content h1",
         "pattern": "^Hi,\\s*([^\\s]+).*",
         "replace": "$1",
         "transform": "titlecase"
       },
       "accountId": {
+        "selector": ".w-membership-tracker__right-column > p",
         "pattern": "^Member\\s*#\\s*([A-Z0-9]+)[\\s\\S]*$",
         "replace": "$1"
+      },
+      "programName": {
+        "selector": ".w-membership-tracker__tier-details h3"
+      },
+      "rewardsValue": {
+        "selector": "[data-testid=\"membership-points-info-card-points-value\"] p",
+        "parse": "number"
       }
     }
   },
@@ -334,29 +372,28 @@
     "category": "Airline",
     "icon": "https://www.southwest.com/favicon.ico",
     "urlRegex": "https://www\\.southwest\\.com/loyalty/myaccount",
-    "selectors": {
-      "accountName": "[class*=\"greeting__\"] [class*=\"name__\"]",
-      "accountId": "[class*=\"greeting__\"] .accountNumber",
-      "programName": "[class*=\"greeting__\"] > div:not([class*=\"name__\"])",
-      "rewardsValue": "[class*=\"pointsOrTravelCredits__\"]:last-of-type .currency [class*=\"hiddenFromScreen\"]"
-    },
-    "normalizations": {
+    "fields": {
       "accountName": {
+        "selector": "[class*=\"greeting__\"] [class*=\"name__\"]",
         "pattern": "^Hi,\\s*([^\\s]+).*",
         "replace": "$1",
         "transform": "titlecase"
       },
       "accountId": {
+        "selector": "[class*=\"greeting__\"] .accountNumber",
         "pattern": "^[\\s\\S]*?(\\d{6,})[\\s\\S]*$",
         "replace": "$1"
       },
       "programName": {
+        "selector": "[class*=\"greeting__\"] > div:not([class*=\"name__\"])",
         "pattern": "^Rapid Rewards\\s+(.*?)\\s+since[\\s\\S]*$",
         "replace": "$1"
       },
       "rewardsValue": {
+        "selector": "[class*=\"pointsOrTravelCredits__\"]:last-of-type .currency [class*=\"hiddenFromScreen\"]",
         "pattern": "^\\s*([\\d,]+)\\s*Points[\\s\\S]*$",
-        "replace": "$1"
+        "replace": "$1",
+        "parse": "number"
       }
     }
   },
@@ -365,19 +402,22 @@
     "category": "Airline",
     "icon": "https://eservice.evaair.com/flyeva/favicon.ico",
     "urlRegex": "https://eservice\\.evaair\\.com/flyeva/eva/ffp/frequent-flyer\\.aspx",
-    "selectors": {
-      "accountName": "main.content p.text-3.display-none-mdst span.text-regular",
-      "accountId": "main.content dl.margin-t-4 dd.text-4 span.text-regular:last-child",
-      "programName": "main.content dl.margin-t-4 dt",
-      "rewardsValue": "main.content p.margin-b-2 > span.color-green.text-2.text-medium"
-    },
-    "normalizations": {
+    "fields": {
       "accountName": {
+        "selector": "main.content p.text-3.display-none-mdst span.text-regular",
         "transform": "titlecase"
       },
+      "accountId": {
+        "selector": "main.content dl.margin-t-4 dd.text-4 span.text-regular:last-child"
+      },
       "programName": {
+        "selector": "main.content dl.margin-t-4 dt",
         "pattern": "^\\s*Your (.+?) Card Validity:[\\s\\S]*$",
         "replace": "$1"
+      },
+      "rewardsValue": {
+        "selector": "main.content p.margin-b-2 > span.color-green.text-2.text-medium",
+        "parse": "number"
       }
     }
   }

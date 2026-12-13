@@ -79,27 +79,28 @@ Each site configuration object in `site-config.json` uses the following structur
   "category": "Bank",
   "icon": "https://www.chase.com/favicon.ico",
   "urlRegex": "https://secure\\.chase\\.com/web/auth/dashboard#/dashboard/summary/[0-9]+/CARD/BAC",
-  "selectors": {
-    "accountName": ".nav-bar__print-header",
-    "accountId": ".nav-bar__print-header",
-    "programName": [
-      "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-label\"] mds-definition-link::attr(definition-text)",
-      "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-label\"]"
-    ],
-    "rewardsValue": "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-value\"]"
-  },
-  "normalizations": {
+  "fields": {
     "accountName": {
+      "selector": ".nav-bar__print-header",
       "pattern": "\\s*\\(\\.\\.\\.\\d+\\)",
       "replace": ""
     },
     "accountId": {
+      "selector": ".nav-bar__print-header",
       "pattern": ".*\\(\\.\\.\\.(\\d+)\\)",
       "replace": "$1"
     },
     "programName": {
+      "selector": [
+        "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-label\"] mds-definition-link::attr(definition-text)",
+        "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-label\"]"
+      ],
       "pattern": "®? [pP]oints",
       "replace": ""
+    },
+    "rewardsValue": {
+      "selector": "[id$=\"Rewards-dataItem\"] [data-testid=\"dataItem-value\"]",
+      "parse": "number"
     }
   }
 }
@@ -111,15 +112,18 @@ Each site configuration object in `site-config.json` uses the following structur
 - **`category`** _(string, Required)_: Categorizes the reward portal. Must be one of: `"Bank"`, `"Hotel"`, or `"Airline"`.
 - **`icon`** _(string, Required)_: URL of the favicon or small brand logo to display on the cards.
 - **`urlRegex`** _(string | string[], Required)_: Regular expression pattern(s) that match the URL of the dashboard page where the scraping should occur.
-- **`selectors`** _(Object, Required)_: Contains CSS selectors to parse values from the page:
-  - **`accountName`** _(string | string[])_: Selector for the cardholder or account nickname.
-  - **`accountId`** _(string | string[])_: Selector for the account number or membership ID (often the last 4 digits).
-  - **`programName`** _(string | string[])_: Selector for the rewards tier or point program name (e.g., "Sapphire Preferred", "Gold Elite").
-  - **`rewardsValue`** _(string | string[])_: Selector for the numerical rewards point/mile balance.
-- **`normalizations`** _(Object, Optional)_: Optional text post-processing rules applied to the parsed strings:
-  - **`pattern`** _(string)_: Regex pattern to search for.
-  - **`replace`** _(string)_: Text to replace the pattern match with (supports backreferences like `$1`).
-  - **`transform`** _(string)_: Modifies case sensitivity. Can be `"titlecase"`, `"uppercase"`, or `"lowercase"`.
+- **`fields`** _(Object, Required)_: One entry per value to read from the page. Each entry holds where to find the value and how to clean it up:
+  - **`accountName`**: The cardholder or account nickname.
+  - **`accountId`**: The account number or membership ID (often the last 4 digits).
+  - **`programName`**: The rewards tier or point program name (e.g., "Sapphire Preferred", "Gold Elite").
+  - **`rewardsValue`**: The numerical rewards point/mile balance.
+
+  Each entry can have:
+  - **`selector`** _(string | string[], Required)_: CSS selector for the value.
+  - **`pattern`** _(string, Optional)_: Regex pattern to search for.
+  - **`replace`** _(string, Optional)_: Text to replace the pattern match with (supports backreferences like `$1`). The pattern applies only when `replace` is given.
+  - **`transform`** _(string, Optional)_: Modifies case sensitivity. Can be `"titlecase"`, `"uppercase"`, or `"lowercase"`.
+  - **`parse`** _(string, Optional)_: `"number"` reads a whole number, commas allowed. `rewardsValue` uses it.
 
 ### Advanced Selector Syntax
 
@@ -127,7 +131,7 @@ Each site configuration object in `site-config.json` uses the following structur
    If a portal's DOM changes frequently or displays differently depending on the logged-in status, you can provide an array of selectors. The engine will evaluate each one in order and return the first match:
 
    ```json
-   "programName": [
+   "selector": [
      ".premium-selector",
      ".fallback-selector"
    ]
@@ -136,7 +140,7 @@ Each site configuration object in `site-config.json` uses the following structur
 2. **Attribute Extractors (`::attr`)**:
    By default, the scraper extracts text using `element.textContent`. If the desired value is stored in an attribute (e.g. `aria-label`, `alt`, `title`), append `::attr(attributeName)` to your selector:
    ```json
-   "programName": ".membership-badge::attr(aria-label)"
+   "selector": ".membership-badge::attr(aria-label)"
    ```
 
 ---

@@ -45,14 +45,13 @@ function getActiveConfig() {
 }
 
 function isValidConfig(config) {
+  const fields = config.fields || {};
   return (
     config.siteName &&
     config.urlRegex &&
-    config.selectors &&
-    config.selectors.accountName &&
-    config.selectors.accountId &&
-    config.selectors.rewardsValue &&
-    config.selectors.rewardsValue
+    ["accountName", "accountId", "programName", "rewardsValue"].every(
+      (key) => fields[key] && fields[key].selector,
+    )
   );
 }
 
@@ -98,12 +97,9 @@ function extractText(selectorInput) {
 }
 
 /**
- * Normalizes a string value using an array of regex replacement rules.
- * Handled gracefully and optionally.
+ * Applies a field's optional cleanup: a regex replacement, then a case change.
  */
 function normalizeString(value, rule) {
-  if (!rule) return value;
-
   let result = value;
 
   try {
@@ -132,38 +128,47 @@ function normalizeString(value, rule) {
 }
 
 /**
- * Executes the scraper and forwards any found data to the background script.
- * Returns true if scraping succeeded or if active config is null (no need to retry).
- * Returns false if elements are not loaded yet or if an extraction error occurs, indicating a retry is needed.
+ * Turns a cleaned value into the type a field asks for. "number" takes a
+ * whole number, commas allowed; anything else stays text.
  */
-async function scrapeData(config) {
-  let accountName = extractText(config.selectors.accountName);
-  let accountId = extractText(config.selectors.accountId);
-  let programName = extractText(config.selectors.programName);
-  if (!accountName || !accountId || !programName) {
-    return null;
-  }
-  if (config.normalizations) {
-    accountName = normalizeString(accountName, config.normalizations.accountName);
-    accountId = normalizeString(accountId, config.normalizations.accountId);
-    programName = normalizeString(programName, config.normalizations.programName);
-  }
-
-  const rawRewardsText = extractText(config.selectors.rewardsValue);
-  if (!rawRewardsText) {
-    return null;
-  }
-  // Optional cleanup for balances that share an element with label text
-  const rewardsValue = normalizeString(rawRewardsText, config.normalizations?.rewardsValue)
-    .replace(/,/g, "")
-    .trim();
-  if (!rewardsValue.match(/^(\d+)$/)) {
+function parseValue(value, parse) {
+  if (parse !== "number") return value;
+  const digits = value.replace(/,/g, "").trim();
+  if (!/^\d+$/.test(digits)) {
     console.error(
-      `[Points Nest] Rewards value text "${rewardsValue}" was malformatted and did not contain a valid number.`,
+      `[Points Nest] Value "${value}" was malformatted and did not contain a valid number.`,
     );
     return null;
   }
-  const rewardsPoints = parseInt(rewardsValue, 10);
+  return parseInt(digits, 10);
+}
+
+/**
+ * Reads one field from the page: the text its selector finds, then its
+ * cleanup, then its parse. Returns null when nothing is found or the value
+ * does not parse.
+ */
+function readField(rule) {
+  const text = extractText(rule.selector);
+  if (!text) return null;
+  return parseValue(normalizeString(text, rule), rule.parse);
+}
+
+/**
+ * Executes the scraper and forwards any found data to the background script.
+ * Returns null if elements are not loaded yet or a value does not read, so the caller retries.
+ */
+async function scrapeData(config) {
+  const accountName = readField(config.fields.accountName);
+  const accountId = readField(config.fields.accountId);
+  const programName = readField(config.fields.programName);
+  if (accountName == null || accountId == null || programName == null) {
+    return null;
+  }
+  const rewardsPoints = readField(config.fields.rewardsValue);
+  if (!Number.isInteger(rewardsPoints)) {
+    return null;
+  }
 
   return {
     provider: config.siteName,
