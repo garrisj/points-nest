@@ -1,6 +1,6 @@
 /**
  * settings.js
- * The settings page: point values.
+ * The settings page: point values and accounts.
  */
 
 const CATEGORY_ORDER = ["Bank", "Airline", "Hotel"];
@@ -24,6 +24,7 @@ function render() {
   loadBalances(async (balances) => {
     const accounts = Object.values(balances);
     renderValues(accounts, await loadValuationSets());
+    renderAccounts(accounts);
   });
 }
 
@@ -165,5 +166,57 @@ function valueRow(row, builtInCpp, customCpp) {
     }),
     el("td", {}, [input, reset, status]),
     worth,
+  ]);
+}
+
+/* ---------- Accounts ---------- */
+
+const programOf = (account) => `${account.provider} — ${account.programName}`;
+
+function renderAccounts(accounts) {
+  const body = document.getElementById("accounts-body");
+  if (accounts.length === 0) {
+    body.replaceChildren(el("p", { className: "settings-note", textContent: "No accounts yet." }));
+    return;
+  }
+  const byProgram = (a, b) =>
+    programOf(a).localeCompare(programOf(b)) || String(a.accountId).localeCompare(b.accountId);
+  body.replaceChildren(
+    ...categoryGroups(
+      accounts,
+      (account) => account.category,
+      (list) =>
+        table(
+          ["Program", "Account", "Last read", ""],
+          list.sort(byProgram).map(accountRow),
+          "accounts-table",
+        ),
+    ),
+  );
+}
+
+function accountRow(account) {
+  // Two clicks remove, so one stray click does not
+  const remove = el("button", {
+    type: "button",
+    textContent: "Remove",
+    className: "settings-link danger",
+  });
+  let armed = false;
+  remove.addEventListener("click", () => {
+    if (armed) return removeAccount(account);
+    armed = true;
+    remove.textContent = "Click to confirm";
+    setTimeout(() => {
+      armed = false;
+      remove.textContent = "Remove";
+    }, 3000);
+  });
+
+  return el("tr", {}, [
+    el("td", { textContent: programOf(account) }),
+    el("td", { textContent: `${account.accountName} (${account.accountId})` }),
+    el("td", { textContent: new Date(account.lastUpdated).toLocaleDateString() }),
+    el("td", { className: "num" }, [remove]),
   ]);
 }

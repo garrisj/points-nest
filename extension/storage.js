@@ -241,6 +241,16 @@ function saveAccount(accountData, callback) {
 }
 
 /**
+ * Removes an account and its history.
+ */
+function removeAccount(accountData, callback) {
+  chrome.storage.sync.remove(
+    [ACCOUNT_PREFIX + getAccountKey(accountData), getHistoryKey(accountData)],
+    callback,
+  );
+}
+
+/**
  * Writes items to sync storage and checks the result. When storage passes
  * TRIM_AT of the quota, or a write fails, the oldest history is trimmed and
  * a failed write is tried once more. The callback receives the error, if any.
@@ -404,6 +414,7 @@ if (typeof module !== "undefined" && module.exports) {
     updatePointsHistory,
     loadBalances,
     saveAccount,
+    removeAccount,
     writeItems,
     MAX_HISTORY_ENTRIES,
   };

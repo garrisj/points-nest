@@ -84,6 +84,11 @@ body.settings-page {
 .values-table th:nth-child(5) { width: 14%; text-align: right; }
 .values-table td:nth-child(4) { padding-left: var(--spacing-xl); }
 
+.accounts-table th:nth-child(1) { width: 38%; }
+.accounts-table th:nth-child(2) { width: 32%; }
+.accounts-table th:nth-child(3) { width: 16%; }
+.accounts-table th:nth-child(4) { width: 14%; }
+
 .settings-input {
   font-family: inherit;
   font-size: var(--font-size-md);
@@ -112,4 +117,8 @@ body.settings-page {
 .settings-status {
   font-size: var(--font-size-sm);
   color: var(--color-up);
+}
+
+.settings-link.danger {
+  color: var(--color-down);
 }
