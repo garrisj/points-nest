@@ -14,6 +14,8 @@ Unlike traditional reward trackers, **Points Nest does not require your credenti
 - 💻 **100% Local-first:** Uses `chrome.storage.sync` to sync points across your devices securely using Chrome's built-in mechanism.
 - 🎨 **Beautiful Dashboard:** Groups your balances into clear categories (**Bank**, **Hotel**, **Airline**) with auto-calculated total balances and positive/negative change highlights.
 - ⚡ **Dynamic Scraper Engine:** Decoupled config-driven architecture using declarative JSON selectors, prioritizations, and regex normalization rules.
+- ⚙️ **Settings:** Set your own point values, see every stored account and remove the ones you no longer want, and check how much sync storage is in use.
+- 🕰️ **Not Updated Alert:** Lists balances you have not opened in a while (90 days by default), so you know which portals to visit.
 - 🔄 **Stabilized Scraping:** Smart poll retries designed to wait for deferred elements and UI counter animations (e.g. Marriott's counter animation).
 
 ---
@@ -45,6 +47,7 @@ Unlike traditional reward trackers, **Points Nest does not require your credenti
 4. The extension automatically scrapes your rewards points.
    - A **red dot indicator** will appear on the extension icon to let you know a new balance has been successfully captured.
 5. Open the extension popup to view your updated and synchronized point balances!
+6. Click the gear button in the popup to open the settings page.
 
 ---
 
@@ -59,6 +62,10 @@ points-scraper/
 │   ├── content.js          # Scrapes points dynamically based on site-config.json
 │   ├── popup.html          # Pop-up dashboard UI
 │   ├── popup.js            # Renders lists and totals on the popup UI
+│   ├── settings.html       # Settings page: point values, alerts, accounts, storage
+│   ├── settings.js         # Renders and saves the settings page
+│   ├── valuations.js       # Point values: built-in ones and the user's own
+│   ├── stale.js            # Finds balances not read for a while
 │   └── styles.css          # Beautiful CSS styling with modern layout
 └── README.md
 ```
