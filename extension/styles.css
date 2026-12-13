@@ -830,3 +830,9 @@ body.two-column {
 .alert-when {
   white-space: nowrap;
 }
+
+.storage-warning {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-down);
+}

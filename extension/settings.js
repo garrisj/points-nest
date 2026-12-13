@@ -1,6 +1,6 @@
 /**
  * settings.js
- * The settings page: point values, alerts and accounts.
+ * The settings page: point values, alerts, accounts and storage use.
  */
 
 const CATEGORY_ORDER = ["Bank", "Airline", "Hotel"];
@@ -26,6 +26,7 @@ function render() {
     const accounts = Object.values(balances);
     renderValues(accounts, await loadValuationSets());
     renderAccounts(accounts);
+    renderStorage(accounts);
   });
 }
 
@@ -272,4 +273,16 @@ function accountRow(account) {
     el("td", {}, [ignore]),
     el("td", { className: "num" }, [remove]),
   ]);
+}
+
+/* ---------- Storage ---------- */
+
+function renderStorage(accounts) {
+  getStorageUse((bytes, share) => {
+    const summary = document.getElementById("storage-summary");
+    summary.textContent =
+      `${accounts.length} accounts stored, using ${Math.ceil(bytes / 1024)} KB of ` +
+      `${SYNC_QUOTA_BYTES / 1024} KB (${Math.round(share * 100)}%).`;
+    summary.classList.toggle("settings-warning", share >= TRIM_TO);
+  });
 }

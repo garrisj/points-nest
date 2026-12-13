@@ -95,6 +95,7 @@ async function renderData() {
   loadBalances((latestBalances) => {
     const accounts = Object.values(latestBalances);
     renderStale(accounts);
+    renderStorageWarning();
     const overallTotal = accounts.reduce((sum, account) => sum + account.points, 0);
 
     const titleTotalEl = document.getElementById("title-total");
@@ -355,6 +356,18 @@ function renderStale(accounts) {
     });
 
     section.replaceChildren(toggle, list);
+  });
+}
+
+/**
+ * One red line once sync storage passes TRIM_TO of its quota, where the
+ * oldest history is trimmed to make room.
+ */
+function renderStorageWarning() {
+  getStorageUse((bytes, share) => {
+    const section = document.getElementById("storage-warning");
+    section.hidden = share < TRIM_TO;
+    section.textContent = `Storage is ${Math.round(share * 100)}% full. The oldest balance history is trimmed to make room.`;
   });
 }
 

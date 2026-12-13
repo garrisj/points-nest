@@ -129,3 +129,7 @@ body.settings-page {
 .settings-link.danger {
   color: var(--color-down);
 }
+
+.settings-warning {
+  color: var(--color-down);
+}

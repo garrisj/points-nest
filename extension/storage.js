@@ -241,6 +241,13 @@ function saveAccount(accountData, callback) {
 }
 
 /**
+ * Bytes of sync storage in use, and that as a share of the quota.
+ */
+function getStorageUse(callback) {
+  chrome.storage.sync.getBytesInUse(null, (bytes) => callback(bytes, bytes / SYNC_QUOTA_BYTES));
+}
+
+/**
  * Removes an account and its history.
  */
 function removeAccount(accountData, callback) {
@@ -415,6 +422,7 @@ if (typeof module !== "undefined" && module.exports) {
     loadBalances,
     saveAccount,
     removeAccount,
+    getStorageUse,
     writeItems,
     MAX_HISTORY_ENTRIES,
   };
