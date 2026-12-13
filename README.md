@@ -14,6 +14,7 @@ Unlike traditional reward trackers, **Points Nest does not require your credenti
 - 💻 **100% Local-first:** Uses `chrome.storage.sync` to sync points across your devices securely using Chrome's built-in mechanism.
 - 🎨 **Beautiful Dashboard:** Groups your balances into clear categories (**Bank**, **Hotel**, **Airline**) with auto-calculated total balances and positive/negative change highlights.
 - ⚡ **Dynamic Scraper Engine:** Decoupled config-driven architecture using declarative JSON selectors, prioritizations, and regex normalization rules.
+- ⏳ **Points Expiry:** Shows when points expire where a portal says so, and flags points expiring within 90 days in the popup and on the toolbar badge.
 - 🔄 **Stabilized Scraping:** Smart poll retries designed to wait for deferred elements and UI counter animations (e.g. Marriott's counter animation).
 
 ---
@@ -57,6 +58,8 @@ points-scraper/
 │   ├── site-config.json    # Declarative selector rules for supported sites
 │   ├── background.js       # Listens for scraping events & syncs with storage
 │   ├── content.js          # Scrapes points dynamically based on site-config.json
+│   ├── fields.js           # Reads optional values such as when points expire
+│   ├── expiry.js           # Finds points expiring soon for the popup and badge
 │   ├── popup.html          # Pop-up dashboard UI
 │   ├── popup.js            # Renders lists and totals on the popup UI
 │   └── styles.css          # Beautiful CSS styling with modern layout
@@ -120,6 +123,9 @@ Each site configuration object in `site-config.json` uses the following structur
   - **`pattern`** _(string)_: Regex pattern to search for.
   - **`replace`** _(string)_: Text to replace the pattern match with (supports backreferences like `$1`).
   - **`transform`** _(string)_: Modifies case sensitivity. Can be `"titlecase"`, `"uppercase"`, or `"lowercase"`.
+- **`fields`** _(Object, Optional)_: Values read beside the balance. Each is a rule `{ "selector", "pattern", "parse" }`; `pattern` is optional and keeps its first capture group, and `parse` is `"number"`, `"date"` (e.g. `5/31/2027`, `May 31, 2027`) or `"monthEnd"` (e.g. `Jul. 2029`, read as the month's last day). A value that does not parse is left out.
+  - **`balance.expiresOn`**: When the points expire.
+  - **`balance.expiringAmount`**: How many points expire on that date, when not all of them do.
 
 ### Advanced Selector Syntax
 
