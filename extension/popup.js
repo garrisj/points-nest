@@ -41,13 +41,12 @@ document.addEventListener("DOMContentLoaded", () => {
       if (activeModalAccount) {
         openHistoryModal(activeModalAccount, programValuations, scraperConfigs);
       }
-    } else if (changes.latestBalances) {
+    } else if (Object.keys(changes).some((key) => key.startsWith(ACCOUNT_PREFIX))) {
       renderData();
       if (activeModalAccount) {
-        const updatedBalances = changes.latestBalances.newValue || {};
-        const key = getAccountKey(activeModalAccount);
-        if (updatedBalances[key]) {
-          activeModalAccount = updatedBalances[key];
+        const change = changes[ACCOUNT_PREFIX + getAccountKey(activeModalAccount)];
+        if (change && change.newValue) {
+          activeModalAccount = change.newValue;
           openHistoryModal(activeModalAccount, programValuations, scraperConfigs);
         }
       }
@@ -132,8 +131,7 @@ async function renderData() {
   const configs = await loadConfig();
   const valuations = await loadValuations();
 
-  chrome.storage.sync.get(["latestBalances"], (result) => {
-    const latestBalances = result.latestBalances || {};
+  loadBalances((latestBalances) => {
     const accounts = Object.values(latestBalances);
     const overallTotal = accounts.reduce((sum, account) => sum + account.points, 0);
 

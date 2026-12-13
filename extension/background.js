@@ -9,27 +9,32 @@ let cachedBalances = null;
 let isCacheLoaded = false;
 const pendingQueue = [];
 
-// Load from storage initially
-chrome.storage.sync.get(["latestBalances"], (result) => {
-  cachedBalances = result.latestBalances || {};
-  isCacheLoaded = true;
-  console.log("[Points Nest] Background cachedBalances loaded from storage sync:", cachedBalances);
-  // Process any queued scrapes that came in before the cache was loaded
-  while (pendingQueue.length > 0) {
-    const data = pendingQueue.shift();
-    processScrapedData(data);
-  }
-});
-
-// Also keep cache in sync with storage updates from elsewhere (e.g. popup clearing/updating storage, or other devices syncing)
-chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === "sync" && changes.latestBalances) {
-    cachedBalances = changes.latestBalances.newValue || {};
+// Move data saved by earlier versions, then load from storage
+moveOldStorage(() =>
+  loadBalances((balances) => {
+    cachedBalances = balances;
+    isCacheLoaded = true;
     console.log(
-      "[Points Nest] Background cachedBalances updated from storage change listener:",
+      "[Points Nest] Background cachedBalances loaded from storage sync:",
       cachedBalances,
     );
-  }
+    // Process any queued scrapes that came in before the cache was loaded
+    while (pendingQueue.length > 0) {
+      const data = pendingQueue.shift();
+      processScrapedData(data);
+    }
+  }),
+);
+
+// Also keep cache in sync with storage updates from elsewhere (e.g. other devices syncing)
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== "sync" || !cachedBalances) return;
+  Object.entries(changes).forEach(([key, change]) => {
+    if (!key.startsWith(ACCOUNT_PREFIX)) return;
+    const accountKey = key.slice(ACCOUNT_PREFIX.length);
+    if (change.newValue) cachedBalances[accountKey] = change.newValue;
+    else delete cachedBalances[accountKey];
+  });
 });
 
 // Listen for messages from content.js and popup.js
@@ -138,26 +143,22 @@ function processScrapedData(data) {
     data.change = existingData ? data.points - existingData.points : null;
     cachedBalances[key] = data;
     setIconState("update");
-    updateLatestBalances(cachedBalances);
+    saveAccount(cachedBalances[key]);
     updatePointsHistory(data);
   } else {
     // Balance has not changed, but we successfully checked it.
     // Throttle storage writes (updates to lastUpdated) to once per minute to avoid sync write quota limits.
+    // A tier change is saved at once, since the account key no longer includes it.
     const prevUpdated = existingData.lastUpdated;
     const elapsed = Date.now() - new Date(prevUpdated).getTime();
-    if (elapsed > 60000) {
-      // Update the lastUpdated timestamp only
+    if (elapsed > 60000 || existingData.programName !== data.programName) {
+      // Update the lastUpdated timestamp and tier only
       existingData.lastUpdated = data.lastUpdated;
+      existingData.programName = data.programName;
       cachedBalances[key] = existingData;
-      updateLatestBalances(cachedBalances);
+      saveAccount(cachedBalances[key]);
     }
   }
-}
-
-function updateLatestBalances(balances) {
-  chrome.storage.sync.set({ latestBalances: balances }, () => {
-    console.log("[Points Nest] Points updated and synced to Chrome storage.");
-  });
 }
 
 console.log("[Points Nest] Background service worker loaded.");
