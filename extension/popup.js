@@ -12,6 +12,9 @@ document.addEventListener("DOMContentLoaded", () => {
   chrome.runtime.sendMessage({ type: "POPUP_OPENED" }).catch(() => {});
 
   setupModalListeners();
+  document
+    .getElementById("settings-btn")
+    .addEventListener("click", () => chrome.runtime.openOptionsPage());
 
   // Load preferred display mode and bind click listener
   chrome.storage.sync.get(["displayMode"], (result) => {
@@ -41,6 +44,8 @@ document.addEventListener("DOMContentLoaded", () => {
       if (activeModalAccount) {
         openHistoryModal(activeModalAccount, programValuations, scraperConfigs);
       }
+    } else if (changes[VALUATIONS_KEY]) {
+      renderData();
     } else if (Object.keys(changes).some((key) => key.startsWith(ACCOUNT_PREFIX))) {
       renderData();
       if (activeModalAccount) {
@@ -83,53 +88,9 @@ async function loadConfig() {
   }
 }
 
-async function loadValuations() {
-  if (programValuations) return programValuations;
-  try {
-    const url = chrome.runtime.getURL("constants.json");
-    const response = await fetch(url);
-    programValuations = await response.json();
-    return programValuations;
-  } catch (error) {
-    console.error("[Points Nest] Failed to load constants.json:", error);
-    return {};
-  }
-}
-
-function getValuationCpp(account, valuations) {
-  // 1. Try exact match on programName
-  if (account.programName && valuations[account.programName] !== undefined) {
-    return valuations[account.programName];
-  }
-
-  // 2. Try substring match on programName keys
-  if (account.programName) {
-    for (const [key, cpp] of Object.entries(valuations)) {
-      if (account.programName.toLowerCase().includes(key.toLowerCase())) {
-        return cpp;
-      }
-    }
-  }
-
-  // 3. Try match/substring match on provider/siteName
-  if (account.provider && valuations[account.provider] !== undefined) {
-    return valuations[account.provider];
-  }
-  if (account.provider) {
-    for (const [key, cpp] of Object.entries(valuations)) {
-      if (account.provider.toLowerCase().includes(key.toLowerCase())) {
-        return cpp;
-      }
-    }
-  }
-
-  // Default fallback (1.0 cent per point)
-  return 1.0;
-}
-
 async function renderData() {
   const configs = await loadConfig();
-  const valuations = await loadValuations();
+  const valuations = (programValuations = await loadValuations());
 
   loadBalances((latestBalances) => {
     const accounts = Object.values(latestBalances);
@@ -538,4 +499,3 @@ function openHistoryModal(account, valuations, configs) {
     renderHistoryChart(historyPoints, account, valuations, currentDisplayMode);
   });
 }
-
