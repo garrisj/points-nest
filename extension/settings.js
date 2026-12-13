@@ -1,6 +1,6 @@
 /**
  * settings.js
- * The settings page: point values and accounts.
+ * The settings page: point values, alerts and accounts.
  */
 
 const CATEGORY_ORDER = ["Bank", "Airline", "Hotel"];
@@ -11,6 +11,7 @@ const VALUE_MAX_CPP = 20;
 let quietUntil = 0;
 
 document.addEventListener("DOMContentLoaded", () => {
+  setupStaleAfter();
   render();
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "sync") return;
@@ -169,6 +170,34 @@ function valueRow(row, builtInCpp, customCpp) {
   ]);
 }
 
+/* ---------- Alerts ---------- */
+
+/**
+ * The "not updated" threshold. A blank field clears the stored value, so
+ * the default applies.
+ */
+function setupStaleAfter() {
+  const input = document.getElementById("stale-after");
+  const status = document.getElementById("stale-after-status");
+  chrome.storage.sync.get(
+    [STALE_AFTER_KEY],
+    (stored) => (input.value = stored[STALE_AFTER_KEY] || ""),
+  );
+
+  input.addEventListener("change", () => {
+    const text = input.value.trim();
+    const days = Number(text);
+    if (text !== "" && !(Number.isInteger(days) && days >= 1 && days <= 730)) {
+      input.setCustomValidity("Enter a whole number of days from 1 to 730.");
+      input.reportValidity();
+      return;
+    }
+    input.setCustomValidity("");
+    if (text === "") chrome.storage.sync.remove(STALE_AFTER_KEY, () => flashSaved(status));
+    else writeItems({ [STALE_AFTER_KEY]: days }, () => flashSaved(status));
+  });
+}
+
 /* ---------- Accounts ---------- */
 
 const programOf = (account) => `${account.provider} — ${account.programName}`;
@@ -187,7 +216,7 @@ function renderAccounts(accounts) {
       (account) => account.category,
       (list) =>
         table(
-          ["Program", "Account", "Last read", ""],
+          ["Program", "Account", "Last read", "Ignore", ""],
           list.sort(byProgram).map(accountRow),
           "accounts-table",
         ),
@@ -195,7 +224,30 @@ function renderAccounts(accounts) {
   );
 }
 
+/**
+ * Ticks or clears Ignore on the stored record, read fresh so a capture made
+ * since the page drew is kept.
+ */
+function setStaleIgnored(account, ignored) {
+  const key = ACCOUNT_PREFIX + getAccountKey(account);
+  chrome.storage.sync.get([key], (stored) => {
+    const current = stored[key];
+    if (!current) return;
+    if (ignored) current.staleIgnored = true;
+    else delete current.staleIgnored;
+    saveAccount(current);
+  });
+}
+
 function accountRow(account) {
+  const ignore = el("input", { type: "checkbox", checked: Boolean(account.staleIgnored) });
+  ignore.title = 'Leave out of the "not updated" list';
+  ignore.setAttribute(
+    "aria-label",
+    `Ignore if not updated: ${programOf(account)} ${account.accountId}`,
+  );
+  ignore.addEventListener("change", () => setStaleIgnored(account, ignore.checked));
+
   // Two clicks remove, so one stray click does not
   const remove = el("button", {
     type: "button",
@@ -217,6 +269,7 @@ function accountRow(account) {
     el("td", { textContent: programOf(account) }),
     el("td", { textContent: `${account.accountName} (${account.accountId})` }),
     el("td", { textContent: new Date(account.lastUpdated).toLocaleDateString() }),
+    el("td", {}, [ignore]),
     el("td", { className: "num" }, [remove]),
   ]);
 }

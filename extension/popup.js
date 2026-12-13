@@ -44,7 +44,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (activeModalAccount) {
         openHistoryModal(activeModalAccount, programValuations, scraperConfigs);
       }
-    } else if (changes[VALUATIONS_KEY]) {
+    } else if (changes[VALUATIONS_KEY] || changes[STALE_AFTER_KEY]) {
       renderData();
     } else if (Object.keys(changes).some((key) => key.startsWith(ACCOUNT_PREFIX))) {
       renderData();
@@ -94,6 +94,7 @@ async function renderData() {
 
   loadBalances((latestBalances) => {
     const accounts = Object.values(latestBalances);
+    renderStale(accounts);
     const overallTotal = accounts.reduce((sum, account) => sum + account.points, 0);
 
     const titleTotalEl = document.getElementById("title-total");
@@ -298,6 +299,63 @@ function createCategoryGroup(cat, items, configs, valuations) {
   });
 
   return groupDiv;
+}
+
+// Whether the user opened the "not updated" list in this popup session, so a
+// redraw keeps it open. It starts collapsed each time the popup opens.
+let staleOpen = false;
+
+/**
+ * The "not updated" box above the accounts (stale.js): a one-line summary
+ * that opens a list with one row per account, stalest first. A row opens
+ * the account's page. Hidden when every balance was read recently.
+ */
+function renderStale(accounts) {
+  loadStaleAfter((staleDays) => {
+    const section = document.getElementById("stale");
+    const stale = getStaleAccounts(accounts, staleDays);
+    section.hidden = stale.length === 0;
+    if (section.hidden) return section.replaceChildren();
+
+    const span = (className, text) =>
+      Object.assign(document.createElement("span"), { className, textContent: text });
+    const rows = stale.map((account) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "alert-row";
+      row.title = "Open the account page";
+      row.append(
+        span("alert-program", account.provider),
+        span("alert-detail", `${account.accountName} (${account.accountId})`),
+        span("alert-when", `${Math.floor(daysSinceRead(account) / 7)} weeks`),
+      );
+      if (account.scrapedUrl) {
+        row.addEventListener("click", () => chrome.tabs.create({ url: account.scrapedUrl }));
+      }
+      return row;
+    });
+
+    const list = document.createElement("div");
+    list.className = "alert-rows";
+    list.hidden = !staleOpen;
+    list.append(...rows);
+
+    const noun = stale.length === 1 ? "account" : "accounts";
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "alert-toggle";
+    toggle.setAttribute("aria-expanded", String(staleOpen));
+    const chevron = span("alert-chevron", staleOpen ? "▾" : "▸");
+    toggle.append(chevron, span("", `${stale.length} ${noun} not updated in ${staleDays}+ days`));
+    toggle.addEventListener("click", () => {
+      staleOpen = list.hidden;
+      list.hidden = !staleOpen;
+      toggle.setAttribute("aria-expanded", String(staleOpen));
+      chevron.textContent = staleOpen ? "▾" : "▸";
+    });
+
+    section.replaceChildren(toggle, list);
+  });
 }
 
 /**

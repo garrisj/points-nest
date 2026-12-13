@@ -22,14 +22,26 @@
     <div id="values-body"></div>
   </section>
 
+  <section id="alerts" class="settings-section">
+    <h2>Alerts</h2>
+    <p class="settings-note">The popup lists balances not read for a while. Leave the field blank for the default of 90 days.</p>
+    <div class="settings-row">
+      <label for="stale-after">Flag balances not read for more than</label>
+      <input id="stale-after" type="number" min="1" max="730" step="1" class="settings-input value-input" placeholder="90">
+      <span>days</span>
+      <span id="stale-after-status" class="settings-status"></span>
+    </div>
+  </section>
+
   <section id="accounts" class="settings-section">
     <h2>Accounts</h2>
-    <p class="settings-note">Every account stored. Remove deletes an account and its balance history; it comes back if you open its page again.</p>
+    <p class="settings-note">Every account stored. Tick Ignore to keep an account you rarely check out of the "not updated" list; zero balances are left out already. Remove deletes an account and its balance history; it comes back if you open its page again.</p>
     <div id="accounts-body"></div>
   </section>
 
   <script src="storage.js"></script>
   <script src="valuations.js"></script>
+  <script src="stale.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>

@@ -141,6 +141,7 @@ function processScrapedData(data) {
     // New account or account balance changed
     data.lastChanged = data.lastUpdated;
     data.change = existingData ? data.points - existingData.points : null;
+    if (existingData?.staleIgnored) data.staleIgnored = true;
     cachedBalances[key] = data;
     setIconState("update");
     saveAccount(cachedBalances[key]);

@@ -29,6 +29,9 @@
       </div>
     </header>
 
+    <!-- Not updated: shown only when a balance has gone unread past the threshold -->
+    <section id="stale" class="alert-box" aria-label="Not updated" hidden></section>
+
     <!-- Accounts List -->
     <section class="accounts-section">
       <div id="accounts-list" class="accounts-list"></div>
@@ -137,6 +140,7 @@
 
   <script src="storage.js"></script>
   <script src="valuations.js"></script>
+  <script src="stale.js"></script>
   <script src="chart.js"></script>
   <script src="popup.js"></script>
 </body>
