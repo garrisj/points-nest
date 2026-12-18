@@ -397,6 +397,8 @@ function renderHoldings(account, openAccount) {
         label: row.owner,
         note: getCardSubtitle(row),
         value: formatNumber(row.points),
+        when: getRelativeTime(row.lastUpdated),
+        stale: isStale(row, staleAfterDays, Date.now()),
         onClick: () => openAccount(row),
       });
     });
@@ -437,6 +439,7 @@ function renderHoldings(account, openAccount) {
       const rowEl = document.createElement(row.onClick ? "button" : "div");
       rowEl.className = "modal-holding-row" + (row.onClick ? " clickable" : "");
       if (row.onClick) rowEl.onclick = row.onClick;
+      if (row.when) rowEl.classList.add("with-time");
       [["modal-holding-label", row.label], ["modal-holding-note", row.note], ["modal-holding-value", row.value]].forEach(
         ([className, text]) => {
           const isLink = row.url && className === "modal-holding-value";
@@ -447,6 +450,13 @@ function renderHoldings(account, openAccount) {
           rowEl.appendChild(el);
         },
       );
+      // When the account was last read, amber past the not-updated threshold
+      if (row.when) {
+        const time = document.createElement("span");
+        time.className = "modal-holding-time" + (row.stale ? " stale" : "");
+        time.textContent = row.when;
+        rowEl.appendChild(time);
+      }
       return rowEl;
     }),
   );
@@ -458,15 +468,19 @@ const openAlertSections = new Set();
 
 /**
  * One line in an alert list: program in bold, then owner and detail, then
- * timing on the right. With a saved page address the line is a button that
- * opens it.
+ * timing on the right. With a click handler or a saved page address the
+ * line is a button.
  */
-function alertRow({ program, detail, when, url, urgent = false }) {
+function alertRow({ program, detail, when, url, onClick, urgent = false }) {
   const span = (className, text) => Object.assign(document.createElement("span"), { className, textContent: text });
-  const row = document.createElement(url ? "button" : "div");
+  const row = document.createElement(url || onClick ? "button" : "div");
   row.className = `alert-row${urgent ? " urgent" : ""}`;
   row.append(span("alert-program", program), span("alert-detail", detail), span("alert-when", when));
-  if (url) {
+  if (onClick) {
+    row.type = "button";
+    row.title = "Show the program's accounts";
+    row.addEventListener("click", onClick);
+  } else if (url) {
     row.type = "button";
     row.title = "Open the account page";
     row.addEventListener("click", () => chrome.tabs.create({ url }));
@@ -554,14 +568,21 @@ function renderStale(rows) {
   section.hidden = groups.length === 0;
   if (section.hidden) return section.replaceChildren();
 
+  // A row opens its program's window, which lists every card with when it
+  // was last read, so the user can tell which login to use
+  const programs = combineByProgram(rows);
   const lines = groups.map((group) => {
+    const program = programs.find((p) => getProgramKey(p) === getProgramKey(group.rows[0]));
     const count = group.rows.length;
     const noun = group.rows[0].category === "Bank" ? "cards" : "accounts";
     return alertRow({
       program: group.program,
       detail: count > 1 ? `${group.owner} · ${count} ${noun}` : group.owner,
       when: `${Math.floor(group.days / 7)} weeks`,
-      url: group.url,
+      onClick: () => {
+        modalParent = null;
+        openHistoryModal(program, programValuations, scraperConfigs);
+      },
     });
   });
   const noun = groups.length === 1 ? "program" : "programs";

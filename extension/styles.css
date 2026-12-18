@@ -1044,3 +1044,21 @@ button.alert-row:hover .alert-program {
     --saved-text: #34d399;
   }
 }
+
+/* Program window: when each account was last read, under its points */
+.modal-holding-row.with-time .modal-holding-value {
+  grid-row: 1;
+  justify-self: end;
+}
+
+.modal-holding-time {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: end;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+}
+
+.modal-holding-time.stale {
+  color: var(--soon-text);
+}
