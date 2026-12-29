@@ -250,13 +250,17 @@ function renderAccounts(rows) {
     ...groups.map(([category, list]) =>
       el("div", { className: "settings-group" }, [
         el("h3", { textContent: category }),
-        table(["Program", "Account", "Owner", "Kind", "Last read", "Ignore", "Hide", ""], list.sort(byProgram).map(accountRow), "accounts-table"),
+        table(["Program", "Account", "Owner", "Kind", "Last read", "Ignore", "Hide", ""], list.sort(byProgram).flatMap((account) => accountRow(account, rows)), "accounts-table"),
       ]),
     ),
   );
 }
 
-function accountRow(account) {
+/**
+ * The rows for one account: its own row, and the merge row it opens. `rows`
+ * are all stored accounts, for the cards it can merge into.
+ */
+function accountRow(account, rows) {
   const site = configs.find((config) => config.siteName === account.provider);
   const readFromPage = Boolean(site && site.businessUrlRegex);
 
@@ -303,11 +307,20 @@ function accountRow(account) {
     }, 3000);
   });
 
-  const label =
-    account.category === "Bank"
-      ? `${account.accountName} (${account.accountId})`
-      : [account.accountId, account.tier].filter(Boolean).join(" · ");
-  return el("tr", {}, [
+  const label = accountLabel(account);
+  const targets = rows.filter(
+    (row) => row.accountKey !== account.accountKey && getProgramKey(row) === getProgramKey(account),
+  );
+  const mergeRow = targets.length ? mergePanel(account, targets) : null;
+  const actions = [remove];
+  if (mergeRow) {
+    const merge = el("button", { type: "button", textContent: "Merge", className: "settings-link" });
+    merge.title = "Move this card's history and settings to another card in the program, then remove it";
+    merge.addEventListener("click", () => (mergeRow.hidden = !mergeRow.hidden));
+    actions.unshift(merge);
+  }
+
+  const row = el("tr", {}, [
     el("td", { textContent: getValueKey(account) }),
     el("td", { textContent: label }),
     el("td", {}, [owner]),
@@ -315,8 +328,53 @@ function accountRow(account) {
     el("td", { textContent: new Date(account.lastUpdated).toLocaleDateString() }),
     el("td", {}, [ignore]),
     el("td", {}, [hide]),
-    el("td", {}, [remove]),
+    el("td", { className: "account-actions" }, actions),
   ]);
+  return mergeRow ? [row, mergeRow] : [row];
+}
+
+function accountLabel(account) {
+  return account.category === "Bank"
+    ? `${account.accountName} (${account.accountId})`
+    : [account.accountId, account.tier].filter(Boolean).join(" · ");
+}
+
+/**
+ * A row under an account, hidden until Merge is clicked: pick the card that
+ * replaced it, then Merge. For a card reissued with a new number.
+ */
+function mergePanel(account, targets) {
+  const select = el("select", { className: "settings-input merge-select" }, [
+    el("option", { value: "", textContent: "Choose the new card" }),
+    ...targets.map((target) =>
+      el("option", { value: target.accountKey, textContent: `${accountLabel(target)} · ${resolveOwner(target)}` }),
+    ),
+  ]);
+  select.setAttribute("aria-label", `Card to merge ${accountLabel(account)} into`);
+  const confirm = el("button", { type: "button", textContent: "Merge", className: "settings-action", disabled: true });
+  const cancel = el("button", { type: "button", textContent: "Cancel", className: "settings-link" });
+  select.addEventListener("change", () => (confirm.disabled = !select.value));
+  confirm.addEventListener("click", () => {
+    const into = targets.find((target) => target.accountKey === select.value);
+    if (into) mergeAccounts(account, into, render);
+  });
+
+  const panel = el("tr", { className: "merge-row", hidden: true }, [
+    el("td", { colSpan: 8 }, [
+      el("div", { className: "merge-panel" }, [
+        el("span", { textContent: `Merge ${accountLabel(account)} into` }),
+        select,
+        confirm,
+        cancel,
+        el("span", {
+          className: "settings-note",
+          textContent: "Its balance history and settings move to the new card. This card is removed.",
+        }),
+      ]),
+    ]),
+  ]);
+  cancel.addEventListener("click", () => (panel.hidden = true));
+  return panel;
 }
 
 /* ---------- Backup ---------- */

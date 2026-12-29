@@ -178,10 +178,6 @@ function setOwner(accounts, name, callback) {
 }
 
 /**
- * Deletes the given accounts with their holdings and history. A live
- * account returns on its next capture.
- */
-/**
  * Moves every account `from` owns to `to`. Renaming to a name already in
  * use merges the two people. `rows` are the rows from toRows.
  */
@@ -205,10 +201,6 @@ function setKind(accounts, kind, callback) {
   });
 }
 
-/**
- * Marks accounts to be left out of the "Not updated lately" list and badge
- * (stale.js), or puts them back.
- */
 /**
  * True for an account kept out of the cards, totals and alerts. A bank card
  * whose reward line only shows a partner program's balance, such as a Chase
@@ -242,6 +234,10 @@ function setHidden(accounts, hidden, callback) {
   });
 }
 
+/**
+ * Marks accounts to be left out of the "Not updated lately" list and badge
+ * (stale.js), or puts them back.
+ */
 function setStaleIgnored(accounts, ignored, callback) {
   loadState((state) => {
     accounts.forEach((account) => {
@@ -254,6 +250,10 @@ function setStaleIgnored(accounts, ignored, callback) {
   });
 }
 
+/**
+ * Deletes the given accounts with their holdings and history. A live
+ * account returns on its next capture.
+ */
 function removeAccounts(accounts, callback) {
   loadState((state) => {
     const accountKeys = new Set(accounts.map((account) => account.accountKey));
@@ -264,6 +264,40 @@ function removeAccounts(accounts, callback) {
     holdingIds.forEach((id) => delete state.holdings[id]);
     // Saving drops each removed account's item and its history
     saveState(state, [...accountKeys], callback);
+  });
+}
+
+/**
+ * Merges a replaced card into its new one. The old card's balance history
+ * joins the new card's, and its owner, personal or business mark, Ignore and
+ * Hide carry over where the new card has none. Then the old card is removed
+ * with its holdings. The new card keeps its own number, name and balance.
+ */
+function mergeAccounts(from, into, callback) {
+  store.get(null, (items) => {
+    const { accounts, holdings } = fromItems(items);
+    const old = accounts[from.accountKey];
+    const kept = accounts[into.accountKey];
+    if (!old || !kept || old === kept) return callback && callback();
+
+    ["owner", "kind", "staleIgnored"].forEach((field) => {
+      if (kept[field] == null && old[field] != null) kept[field] = old[field];
+    });
+    if (typeof kept.hidden !== "boolean" && typeof old.hidden === "boolean") kept.hidden = old.hidden;
+
+    // One history, oldest first, one entry per time, newest kept at the cap
+    const byTime = {};
+    [from, into].forEach((account) =>
+      unpackHistory(items[getHistoryKey(account.accountKey)]).forEach((entry) => (byTime[entry.t] = entry)),
+    );
+    const history = Object.values(byTime)
+      .sort((a, b) => parseInt(a.t, 36) - parseInt(b.t, 36))
+      .slice(-MAX_HISTORY_ENTRIES);
+
+    const keptItem = accountItems({ accounts: { [kept.accountKey]: kept }, holdings })[ACCOUNT_PREFIX + kept.accountKey];
+    const set = { [ACCOUNT_PREFIX + kept.accountKey]: keptItem };
+    if (history.length) set[getHistoryKey(kept.accountKey)] = packHistory(history);
+    writeItems(set, [ACCOUNT_PREFIX + old.accountKey, getHistoryKey(old.accountKey)], callback);
   });
 }
 
@@ -288,5 +322,6 @@ if (typeof module !== "undefined" && module.exports) {
     withoutHidden,
     setHidden,
     removeAccounts,
+    mergeAccounts,
   };
 }

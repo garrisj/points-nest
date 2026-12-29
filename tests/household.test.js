@@ -109,7 +109,25 @@ saveState(state, Object.keys(state.accounts), () => {
             saveState(stale, ["hyatt_h2"], () => {
               assert.ok("a:marriott_m9" in storage.data && "h:marriott_m9" in storage.data);
               assert.strictEqual(fromItems(storage.data).accounts.hyatt_h2.owner, "Sam Doe");
-              console.log("ok household");
+
+              // A reissued card: the old one merges into the new with its history and settings.
+              const cards = { accounts: {}, holdings: {} };
+              const citi = (accountId, points, when) =>
+                applyCapture(cards, { provider: "Citi", category: "Bank", programName: "ThankYou Points", accountName: "Strata", accountId, points, lastUpdated: when }, 0);
+              citi("1111", 500, "2026-01-01T00:00:00.000Z");
+              citi("2222", 520, "2026-02-01T00:00:00.000Z");
+              Object.assign(cards.accounts.citi_1111, { owner: "Jane Doe", staleIgnored: true });
+              saveState(cards, Object.keys(cards.accounts), () => {
+                storage.data["h:citi_1111"] = "a:1,b:2";
+                storage.data["h:citi_2222"] = "b:2,c:3";
+                mergeAccounts({ accountKey: "citi_1111" }, { accountKey: "citi_2222" }, () => {
+                  const merged = fromItems(storage.data).accounts;
+                  assert.ok(!merged.citi_1111 && !("h:citi_1111" in storage.data));
+                  assert.deepStrictEqual([merged.citi_2222.owner, merged.citi_2222.staleIgnored], ["Jane Doe", true]);
+                  assert.strictEqual(storage.data["h:citi_2222"], "a:1,b:2,c:3");
+                  console.log("ok household");
+                });
+              });
             });
           });
         });
